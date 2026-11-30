@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
+using QuanLySanBong.Services;
 using QuanLySanBong.ViewModels;
 
 namespace QuanLySanBong.Controllers;
@@ -69,6 +70,7 @@ public partial class AdminController
         foreach (var property in config.Entity.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (!allowedFields.Contains(property.Name) || property.SetMethod == null) continue;
+            if (entity is DichVu && property.Name == nameof(DichVu.DonViTinh)) continue;
             if (sendToAllUsers && entity is ThongBao && property.Name == nameof(ThongBao.MaNguoiDung)) continue;
             if (!form.TryGetValue(property.Name, out var raw) || string.IsNullOrWhiteSpace(raw)) continue;
             try
@@ -115,6 +117,16 @@ public partial class AdminController
             foreach (var error in validation)
                 ModelState.AddModelError("", error.ErrorMessage ?? "Dữ liệu chưa hợp lệ.");
 
+        if (entity is NhanVien employeeWithAccount && employeeWithAccount.MaNguoiDung.HasValue)
+        {
+            var linkedRole = await _db.NguoiDungs.Include(account => account.VaiTro)
+                .Where(account => account.MaNguoiDung == employeeWithAccount.MaNguoiDung.Value)
+                .Select(account => account.VaiTro!.TenVaiTro)
+                .FirstOrDefaultAsync();
+            if (!EmployeeAccountLinkService.IsStaffRole(linkedRole))
+                ModelState.AddModelError("MaNguoiDung", "Chỉ có thể liên kết tài khoản đang có vai trò nhân viên.");
+        }
+
         if (!ModelState.IsValid) return await RebuildCreateView();
 
         try
@@ -143,8 +155,32 @@ public partial class AdminController
                 return RedirectToAction(nameof(Module), new { id });
             }
 
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            if (entity is NhanVien newEmployee)
+                await EmployeeAccountLinkService.LinkEmployeeToExistingAccountAsync(_db, newEmployee);
+
             _db.Add(entity);
             await _db.SaveChangesAsync();
+            if (entity is NguoiDung newAccount)
+            {
+                var roleName = await _db.VaiTros.AsNoTracking()
+                    .Where(role => role.MaVaiTro == newAccount.MaVaiTro)
+                    .Select(role => role.TenVaiTro)
+                    .FirstOrDefaultAsync();
+                if (EmployeeAccountLinkService.IsStaffRole(roleName))
+                {
+                    await EmployeeAccountLinkService.EnsureProfileForAccountAsync(_db, newAccount, roleName!);
+                    _db.ThongBaos.Add(new ThongBao
+                    {
+                        MaNguoiDung = newAccount.MaNguoiDung,
+                        NgayGui = DateTime.Now,
+                        TrangThai = false,
+                        NoiDung = $"Tài khoản của bạn đã được cấp vai trò {roleName}. Bạn có thể dùng tài khoản hiện tại để đăng nhập trang Nhân viên."
+                    });
+                }
+            }
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
             TempData["AdminSuccess"] = $"Đã thêm {config.Title.ToLowerInvariant()} thành công.";
             return RedirectToAction(nameof(Module), new { id });
         }
@@ -156,8 +192,8 @@ public partial class AdminController
     }
     private async Task FillCreateFields(AdminCreateViewModel model)
     {
-        void Add(string name, string label, string type = "text", bool required = false, List<(string Value, string Text)>? options = null)
-            => model.Fields.Add(new AdminCreateField { Name = name, Label = label, Type = type, Required = required, Options = options ?? new() });
+        void Add(string name, string label, string type = "text", bool required = false, List<(string Value, string Text)>? options = null, bool readOnly = false)
+            => model.Fields.Add(new AdminCreateField { Name = name, Label = label, Type = type, Required = required, ReadOnly = readOnly, Options = options ?? new() });
         List<(string Value, string Text)> Options<T>(IEnumerable<T> items, Func<T, string> key, Func<T, string> label)
             => items.Select(item => (key(item), label(item))).ToList();
 
@@ -177,9 +213,28 @@ public partial class AdminController
                 Add("MaKhachHang", "Khách hàng", "select", true, Options(await _db.KhachHangs.ToListAsync(), x => x.MaKhachHang.ToString(), x => x.HoTen));
                 Add("MaSan", "Sân bóng", "select", true, Options(await _db.SanBongs.ToListAsync(), x => x.MaSan.ToString(), x => x.TenSan));
                 Add("NgayDat", "Ngày đặt", "date", true); Add("GioBatDau", "Giờ bắt đầu", "time", true); Add("GioKetThuc", "Giờ kết thúc", "time", true); Add("TongTienSan", "Tiền sân", "number", true); Add("GhiChu", "Ghi chú", "textarea"); break;
-            case "dich-vu": Add("TenDichVu", "Tên dịch vụ", required: true); Add("DonGia", "Đơn giá", "number", true); Add("DonViTinh", "Đơn vị tính"); Add("SoLuongTon", "Số lượng tồn", "number", true); break;
+            case "dich-vu": Add("TenDichVu", "Tên dịch vụ", required: true); Add("DonGia", "Đơn giá", "number", true); Add("DonViTinh", "Đơn vị tính", readOnly: true); Add("SoLuongTon", "Số lượng tồn", "number", true); break;
             case "loai-thanh-toan": Add("TenLoaiTT", "Tên phương thức", required: true); break;
-            case "nhan-vien": Add("HoTen", "Họ tên", required: true); Add("SoDienThoai", "Số điện thoại", "tel"); Add("Email", "Email", "email"); Add("ChucVu", "Chức vụ"); Add("TrangThai", "Đang làm việc", "checkbox"); break;
+            case "nhan-vien":
+            {
+                Add("HoTen", "Họ tên", required: true);
+                Add("SoDienThoai", "Số điện thoại", "tel");
+                Add("Email", "Email", "email");
+                Add("ChucVu", "Chức vụ");
+                Add("TrangThai", "Đang làm việc", "checkbox");
+                var linkedAccountIds = await _db.NhanViens.AsNoTracking()
+                    .Where(employee => employee.MaNguoiDung.HasValue && (!model.IsEdit || employee.MaNhanVien != model.RecordId))
+                    .Select(employee => employee.MaNguoiDung!.Value)
+                    .ToListAsync();
+                var employeeAccounts = await _db.NguoiDungs.AsNoTracking().Include(account => account.VaiTro)
+                    .Where(account => EmployeeAccountLinkService.StaffRoleNames.Contains(account.VaiTro!.TenVaiTro) &&
+                                      !linkedAccountIds.Contains(account.MaNguoiDung))
+                    .OrderBy(account => account.HoTen)
+                    .ToListAsync();
+                Add("MaNguoiDung", "Tài khoản đăng nhập", "select", options: Options(employeeAccounts,
+                    account => account.MaNguoiDung.ToString(), account => $"{account.TenDangNhap} · {account.HoTen}"));
+                break;
+            }
             case "ca-lam-viec":
                 Add("TenCa", "Tên ca", required: true); Add("ThoiGianBatDau", "Giờ bắt đầu", "time", true); Add("ThoiGianKetThuc", "Giờ kết thúc", "time", true); Add("ThuTrongTuan", "Thứ trong tuần");
                 Add("MaNhanVien", "Nhân viên", "select", true, Options(await _db.NhanViens.ToListAsync(), x => x.MaNhanVien.ToString(), x => x.HoTen)); break;

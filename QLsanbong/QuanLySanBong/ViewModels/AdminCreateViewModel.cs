@@ -15,6 +15,7 @@ public class AdminCreateField
     public string Label { get; set; } = string.Empty;
     public string Type { get; set; } = "text";
     public bool Required { get; set; }
+    public bool ReadOnly { get; set; }
     public string? Value { get; set; }
     public List<(string Value, string Text)> Options { get; set; } = new();
 }

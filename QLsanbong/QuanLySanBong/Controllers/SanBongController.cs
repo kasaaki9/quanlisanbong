@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
+using QuanLySanBong.Services;
 using QuanLySanBong.ViewModels;
 
 namespace QuanLySanBong.Controllers;
@@ -143,18 +144,48 @@ public class SanBongController : Controller
         if (checkout == null)
             return RedirectToAction(nameof(ChiTiet), new { id = input.MaSan, ngay = input.NgayDat.ToString("yyyy-MM-dd") });
 
-        checkout.PhuongThuc = input.PhuongThuc;
-        if (!checkout.PhuongThucs.Contains(input.PhuongThuc))
-        {
-            checkout.LoiLich = "Vui lòng chọn phương thức thanh toán hợp lệ.";
-            return View(checkout);
-        }
-
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Challenge();
         var user = await _db.NguoiDungs.FirstOrDefaultAsync(u => u.MaNguoiDung == userId && u.TrangThai);
         if (user == null) return Challenge();
 
+        input.DichVuOptions ??= new List<DatSanDichVuOptionViewModel>();
+        foreach (var option in checkout.DichVuOptions)
+            option.SoLuongChon = input.DichVuOptions.FirstOrDefault(x => x.MaDichVu == option.MaDichVu)?.SoLuongChon ?? 0;
+        var requestedServices = input.DichVuOptions.Where(x => x.SoLuongChon > 0).ToList();
+        if (input.DichVuOptions.Any(x => x.SoLuongChon < 0) ||
+            input.DichVuOptions.Select(x => x.MaDichVu).Distinct().Count() != input.DichVuOptions.Count)
+        {
+            checkout.LoiLich = "Danh sách dịch vụ không hợp lệ. Vui lòng chọn lại.";
+            return View(checkout);
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var slotTaken = await _db.PhieuDatSans.AnyAsync(p => p.MaSan == checkout.MaSan && p.NgayDat == checkout.NgayDat.Date &&
+            !p.TrangThai.Contains("hủy") && p.GioBatDau < checkout.GioKetThuc && p.GioKetThuc > checkout.GioBatDau);
+        if (slotTaken)
+        {
+            checkout.LoiLich = "Khung giờ này vừa được đặt. Vui lòng quay lại chọn khung giờ khác.";
+            return View(checkout);
+        }
+        var serviceIds = requestedServices.Select(x => x.MaDichVu).ToList();
+        var services = serviceIds.Count == 0
+            ? new List<DichVu>()
+            : await _db.DichVus.Where(x => serviceIds.Contains(x.MaDichVu)).ToListAsync();
+        if (services.Count != serviceIds.Count || requestedServices.Any(selection =>
+                services.FirstOrDefault(service => service.MaDichVu == selection.MaDichVu) is not { } service ||
+                selection.SoLuongChon > service.SoLuongTon))
+        {
+            checkout.LoiLich = "Một dịch vụ vừa hết hàng hoặc không đủ số lượng. Vui lòng chọn lại.";
+            return View(checkout);
+        }
+
+        var selectedServices = requestedServices.Select(selection =>
+        {
+            var service = services.Single(x => x.MaDichVu == selection.MaDichVu);
+            return (Service: service, Quantity: selection.SoLuongChon);
+        }).ToList();
+        checkout.TongTienDichVu = selectedServices.Sum(x => x.Service.DonGia * x.Quantity);
         var customer = await TimKhachHangAsync(user);
         if (customer == null)
         {
@@ -173,17 +204,40 @@ public class SanBongController : Controller
         var booking = new PhieuDatSan
         {
             MaKhachHang = customer.MaKhachHang,
+            MaNguoiDungDat = user.MaNguoiDung,
             MaSan = checkout.MaSan,
             NgayDat = checkout.NgayDat.Date,
             GioBatDau = checkout.GioBatDau,
             GioKetThuc = checkout.GioKetThuc,
             TongTienSan = checkout.TongTien,
             TrangThai = "Chờ xác nhận",
-            GhiChu = $"Phương thức thanh toán: {checkout.PhuongThuc}. Chờ nhân viên xác nhận.",
+            GhiChu = "Thanh toán sau khi trận đấu hoàn tất.",
             NgayTao = DateTime.Now
         };
         _db.PhieuDatSans.Add(booking);
         await _db.SaveChangesAsync();
+        foreach (var selection in selectedServices)
+        {
+            selection.Service.SoLuongTon -= selection.Quantity;
+            _db.PhieuDatSanDichVus.Add(new PhieuDatSanDichVu
+            {
+                MaPhieu = booking.MaPhieu,
+                MaDichVu = selection.Service.MaDichVu,
+                TenDichVu = selection.Service.TenDichVu,
+                DonViTinh = selection.Service.DonViTinh,
+                SoLuong = selection.Quantity,
+                DonGia = selection.Service.DonGia
+            });
+        }
+        _db.LichSus.Add(ActivityLogService.Create(
+            user.MaNguoiDung,
+            "Đặt sân",
+            $"Đặt phiếu #{booking.MaPhieu} tại {checkout.TenSan}, {booking.NgayDat:dd/MM/yyyy} {booking.GioBatDau:hh\\:mm}–{booking.GioKetThuc:hh\\:mm}; chọn {selectedServices.Count} dịch vụ, thanh toán sau trận.",
+            null,
+            booking.MaSan,
+            booking.MaPhieu));
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(DatThanhCong), new { id = booking.MaPhieu });
     }
 
@@ -196,10 +250,9 @@ public class SanBongController : Controller
         if (user == null) return Challenge();
         var customer = await TimKhachHangAsync(user);
         if (customer == null) return NotFound();
-        var booking = await _db.PhieuDatSans.AsNoTracking().Include(p => p.SanBong)
+        var booking = await _db.PhieuDatSans.AsNoTracking().Include(p => p.SanBong).Include(p => p.DichVuDatSans)
             .FirstOrDefaultAsync(p => p.MaPhieu == id && p.MaKhachHang == customer.MaKhachHang);
         if (booking == null) return NotFound();
-        var paymentMethod = booking.GhiChu?.Replace("Phương thức thanh toán: ", "").Replace(". Chờ nhân viên xác nhận.", "") ?? "Chưa chọn";
         return View(new DatSanHoanTatViewModel
         {
             MaPhieu = booking.MaPhieu,
@@ -208,8 +261,9 @@ public class SanBongController : Controller
             GioBatDau = booking.GioBatDau,
             GioKetThuc = booking.GioKetThuc,
             TongTien = booking.TongTienSan,
+            TongTienDichVu = booking.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia),
             TrangThai = booking.TrangThai,
-            PhuongThuc = paymentMethod
+            PhuongThuc = "Thanh toán sau khi trận đấu hoàn tất"
         });
     }
 
@@ -249,8 +303,16 @@ public class SanBongController : Controller
         var conflict = await _db.PhieuDatSans.AnyAsync(p => p.MaSan == maSan && p.NgayDat == ngayDat.Date &&
             !p.TrangThai.Contains("hủy") && p.GioBatDau < end && p.GioKetThuc > start);
         if (conflict) return null;
-        var methods = await _db.LoaiThanhToans.AsNoTracking().OrderBy(p => p.MaLoaiTT).Select(p => p.TenLoaiTT).ToListAsync();
-        if (methods.Count == 0) methods = new List<string> { "Tiền mặt", "Chuyển khoản", "Thẻ" };
+        var availableServices = await _db.DichVus.AsNoTracking().Where(x => x.SoLuongTon > 0)
+            .OrderBy(x => x.TenDichVu)
+            .Select(x => new DatSanDichVuOptionViewModel
+            {
+                MaDichVu = x.MaDichVu,
+                TenDichVu = x.TenDichVu,
+                DonViTinh = x.DonViTinh,
+                DonGia = x.DonGia,
+                SoLuongTon = x.SoLuongTon
+            }).ToListAsync();
         var durationHours = (decimal)(end - start).TotalHours;
         return new DatSanThanhToanViewModel
         {
@@ -263,8 +325,7 @@ public class SanBongController : Controller
             GioKetThuc = end,
             GiaMoiGio = rate.GiaTien,
             TongTien = decimal.Round(rate.GiaTien * durationHours, 0),
-            PhuongThucs = methods,
-            PhuongThuc = methods[0]
+            DichVuOptions = availableServices
         };
     }
 

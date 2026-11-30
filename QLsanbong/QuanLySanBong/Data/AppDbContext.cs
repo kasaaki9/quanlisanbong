@@ -16,6 +16,7 @@
         public DbSet<SanBong> SanBongs => Set<SanBong>();
         public DbSet<BangGia> BangGias => Set<BangGia>();
         public DbSet<PhieuDatSan> PhieuDatSans => Set<PhieuDatSan>();
+        public DbSet<PhieuDatSanDichVu> PhieuDatSanDichVus => Set<PhieuDatSanDichVu>();
         public DbSet<DichVu> DichVus => Set<DichVu>();
         public DbSet<HoaDon> HoaDons => Set<HoaDon>();
         public DbSet<ChiTietHoaDon> ChiTietHoaDons => Set<ChiTietHoaDon>();
@@ -69,10 +70,39 @@
                 .HasForeignKey(x => x.MaLoaiTT)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<LichSu>()
+                .HasOne(x => x.SanBong)
+                .WithMany()
+                .HasForeignKey(x => x.MaSan)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<LichSu>()
+                .HasOne(x => x.PhieuDatSan)
+                .WithMany()
+                .HasForeignKey(x => x.MaPhieu)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<LichSu>()
+                .HasOne(x => x.HoaDon)
+                .WithMany()
+                .HasForeignKey(x => x.MaHoaDon)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<ThongBao>()
                 .HasOne(x => x.NguoiDung)
                 .WithMany(x => x.ThongBaos)
                 .HasForeignKey(x => x.MaNguoiDung)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<NhanVien>()
+                .HasIndex(x => x.MaNguoiDung)
+                .IsUnique()
+                .HasFilter("[MaNguoiDung] IS NOT NULL");
+
+            modelBuilder.Entity<NhanVien>()
+                .HasOne(x => x.NguoiDung)
+                .WithOne(x => x.NhanVien)
+                .HasForeignKey<NhanVien>(x => x.MaNguoiDung)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<HoTro>()
@@ -118,6 +148,12 @@
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<PhieuDatSan>()
+                .HasOne(x => x.NguoiDungDat)
+                .WithMany(x => x.PhieuDatSans)
+                .HasForeignKey(x => x.MaNguoiDungDat)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PhieuDatSan>()
                 .HasOne(x => x.SanBong)
                 .WithMany(x => x.PhieuDatSans)
                 .HasForeignKey(x => x.MaSan)
@@ -127,6 +163,18 @@
                 .HasOne(x => x.HoaDon)
                 .WithOne(x => x.PhieuDatSan)
                 .HasForeignKey<HoaDon>(x => x.MaPhieu)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PhieuDatSanDichVu>()
+                .HasOne(x => x.PhieuDatSan)
+                .WithMany(x => x.DichVuDatSans)
+                .HasForeignKey(x => x.MaPhieu)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PhieuDatSanDichVu>()
+                .HasOne(x => x.DichVu)
+                .WithMany()
+                .HasForeignKey(x => x.MaDichVu)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<HoaDon>()
@@ -172,6 +220,7 @@
             modelBuilder.Entity<HoaDon>().Property(x => x.TongCong).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<ChiTietHoaDon>().Property(x => x.DonGia).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<ChiTietHoaDon>().Property(x => x.ThanhTien).HasColumnType("decimal(18,2)");
+            modelBuilder.Entity<PhieuDatSanDichVu>().Property(x => x.DonGia).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<DichVu>().Property(x => x.DonGia).HasColumnType("decimal(18,2)");
 
             modelBuilder.Entity<PhieuDatSan>().Property(x => x.NgayDat).HasColumnType("date");

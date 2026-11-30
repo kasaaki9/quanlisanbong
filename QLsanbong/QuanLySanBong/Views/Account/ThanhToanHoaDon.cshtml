@@ -1,0 +1,43 @@
+@model QuanLySanBong.ViewModels.ThanhToanHoaDonViewModel
+@{
+    ViewData["Title"] = "Thanh toán hóa đơn";
+    Layout = "_Layout";
+}
+@section Styles { <link rel="stylesheet" href="~/css/booking-payment.css" asp-append-version="true" /> }
+
+<main class="invoice-payment-page">
+    <a class="court-back-link" asp-controller="Account" asp-action="Profile"><i class="bi bi-arrow-left"></i> Quay lại hồ sơ</a>
+    <header class="invoice-payment-heading">
+        <span class="eyebrow">SÂN PHỦI 90 · THANH TOÁN SAU TRẬN</span>
+        <h1>Hóa đơn #@Model.MaHoaDon</h1>
+        <p>Trận đấu đã hoàn tất. Chọn cách thanh toán để nhân viên tiếp nhận và xác nhận.</p>
+    </header>
+
+    <div class="invoice-payment-grid">
+        <section class="court-panel invoice-payment-card">
+            <div class="invoice-payment-card-heading"><span class="booking-service-icon"><i class="bi bi-receipt"></i></span><div><h2>Chi tiết hóa đơn</h2><p>Phiếu #@Model.MaPhieu · @Model.NgayDat.ToString("dd/MM/yyyy") · @Model.GioBatDau.ToString(@"hh\:mm")–@Model.GioKetThuc.ToString(@"hh\:mm")</p></div></div>
+            <div class="invoice-payment-field"><span>Sân</span><strong>@Model.TenSan</strong></div>
+            <div class="invoice-payment-field"><span>Tiền sân</span><strong>@Model.TongTienSan.ToString("N0") đ</strong></div>
+            @foreach (var service in Model.DichVu)
+            {
+                <div class="invoice-payment-field"><span>@service.TenDichVu × @service.SoLuong @(service.DonViTinh ?? "")</span><strong>@service.ThanhTien.ToString("N0") đ</strong></div>
+            }
+            <div class="invoice-payment-field"><span>Tiền dịch vụ</span><strong>@Model.TongTienDichVu.ToString("N0") đ</strong></div>
+            <div class="invoice-payment-total"><span>Tổng cần thanh toán</span><strong>@Model.TongCong.ToString("N0") đ</strong></div>
+            <div class="checkout-notice"><i class="bi bi-info-circle"></i><span>Đây là yêu cầu ghi nhận cách thanh toán, chưa phải giao dịch trừ tiền. Nếu chọn chuyển khoản, nhân viên sẽ hướng dẫn thông tin nhận tiền. Hóa đơn chỉ được cập nhật đã thanh toán sau khi nhân viên xác nhận đã nhận tiền.</span></div>
+        </section>
+
+        <section class="court-panel invoice-payment-card">
+            <span class="eyebrow">CHỌN PHƯƠNG THỨC</span>
+            <h2>Bạn muốn thanh toán thế nào?</h2>
+            <form asp-controller="Account" asp-action="GuiYeuCauThanhToan" asp-route-id="@Model.MaHoaDon" method="post">
+                @Html.AntiForgeryToken()
+                <div class="payment-method-grid">
+                    <label class="payment-method"><input type="radio" name="paymentMethod" value="Tiền mặt" checked /><span class="payment-method-icon"><i class="bi bi-cash-coin"></i></span><span><strong>Tiền mặt</strong><small>Thanh toán trực tiếp tại sân</small></span><i class="bi bi-check-circle-fill payment-check"></i></label>
+                    <label class="payment-method"><input type="radio" name="paymentMethod" value="Chuyển khoản" /><span class="payment-method-icon"><i class="bi bi-bank"></i></span><span><strong>Chuyển khoản</strong><small>Nhân viên gửi thông tin nhận tiền</small></span><i class="bi bi-check-circle-fill payment-check"></i></label>
+                </div>
+                <button type="submit" class="button button-primary checkout-submit"><i class="bi bi-send"></i> Gửi yêu cầu thanh toán</button>
+            </form>
+        </section>
+    </div>
+</main>

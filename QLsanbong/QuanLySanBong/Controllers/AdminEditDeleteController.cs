@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Models;
+using QuanLySanBong.Services;
 using QuanLySanBong.ViewModels;
 
 namespace QuanLySanBong.Controllers;
@@ -20,10 +21,15 @@ public partial class AdminController
     {
         id = id?.ToLowerInvariant() ?? "";
         if (id == "khach-hang") return RejectCustomerManagement();
+        if (id == "vai-tro") return RejectRoleEditing();
         if (!CreateEntities.TryGetValue(id, out var config)) return NotFound();
         var entity = await _db.FindAsync(config.Entity, new object?[] { key });
         if (entity == null) return NotFound();
-
+        if (entity is PhieuDatSan booking && booking.TrangThai != "Chờ xác nhận")
+        {
+            TempData["AdminError"] = "Chỉ có thể sửa phiếu khi đang chờ xác nhận.";
+            return RedirectToAction(nameof(Module), new { id });
+        }
         var model = new AdminCreateViewModel { Id = id, Title = config.Title, IsEdit = true, RecordId = key };
         await FillCreateFields(model);
         foreach (var field in model.Fields)
@@ -52,9 +58,16 @@ public partial class AdminController
     {
         id = id?.ToLowerInvariant() ?? "";
         if (id == "khach-hang") return RejectCustomerManagement();
+        if (id == "vai-tro") return RejectRoleEditing();
         if (!CreateEntities.TryGetValue(id, out var config)) return NotFound();
         var entity = await _db.FindAsync(config.Entity, new object?[] { key });
         if (entity == null) return NotFound();
+        if (entity is PhieuDatSan booking && booking.TrangThai != "Chờ xác nhận")
+        {
+            TempData["AdminError"] = "Chỉ có thể sửa phiếu khi đang chờ xác nhận.";
+            return RedirectToAction(nameof(Module), new { id });
+        }
+        var previousRoleId = (entity as NguoiDung)?.MaVaiTro;
 
         var schema = new AdminCreateViewModel { Id = id, Title = config.Title, IsEdit = true, RecordId = key };
         await FillCreateFields(schema);
@@ -62,6 +75,7 @@ public partial class AdminController
         foreach (var property in config.Entity.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (!allowed.Contains(property.Name) || property.SetMethod == null || property.PropertyType == typeof(string) && property.Name == "HinhAnh") continue;
+            if (entity is DichVu && property.Name == nameof(DichVu.DonViTinh)) continue;
             if (!form.TryGetValue(property.Name, out var raw)) continue;
             if (property.Name == "MatKhau" && string.IsNullOrWhiteSpace(raw)) continue;
             try
@@ -101,6 +115,15 @@ public partial class AdminController
         var validation = new List<ValidationResult>();
         if (!Validator.TryValidateObject(entity, new ValidationContext(entity), validation, true))
             foreach (var error in validation) ModelState.AddModelError("", error.ErrorMessage ?? "D\u1eef li\u1ec7u ch\u01b0a h\u1ee3p l\u1ec7.");
+        if (entity is NhanVien employeeWithAccount && employeeWithAccount.MaNguoiDung.HasValue)
+        {
+            var linkedRole = await _db.NguoiDungs.Include(account => account.VaiTro)
+                .Where(account => account.MaNguoiDung == employeeWithAccount.MaNguoiDung.Value)
+                .Select(account => account.VaiTro!.TenVaiTro)
+                .FirstOrDefaultAsync();
+            if (!EmployeeAccountLinkService.IsStaffRole(linkedRole))
+                ModelState.AddModelError("MaNguoiDung", "Chỉ có thể liên kết tài khoản đang có vai trò nhân viên.");
+        }
         if (!ModelState.IsValid)
         {
             foreach (var field in schema.Fields)
@@ -108,6 +131,33 @@ public partial class AdminController
             await SetSidebarCounts();
             ViewBag.ActiveModule = id;
             return View("TaoMoi", schema);
+        }
+
+        if (entity is NguoiDung account)
+        {
+            var newRoleName = await _db.VaiTros.AsNoTracking()
+                .Where(role => role.MaVaiTro == account.MaVaiTro)
+                .Select(role => role.TenVaiTro)
+                .FirstOrDefaultAsync();
+            if (EmployeeAccountLinkService.IsStaffRole(newRoleName))
+                await EmployeeAccountLinkService.EnsureProfileForAccountAsync(_db, account, newRoleName!);
+
+            if (previousRoleId.HasValue && previousRoleId.Value != account.MaVaiTro)
+            {
+                _db.ThongBaos.Add(new ThongBao
+                {
+                    MaNguoiDung = account.MaNguoiDung,
+                    NgayGui = DateTime.Now,
+                    TrangThai = false,
+                    NoiDung = EmployeeAccountLinkService.IsStaffRole(newRoleName)
+                        ? $"Vai trò tài khoản của bạn đã được đổi thành {newRoleName}. Bạn có thể đăng nhập bằng tài khoản hiện tại để vào trang Nhân viên."
+                        : $"Vai trò tài khoản của bạn đã được cập nhật thành {newRoleName ?? "không xác định"}."
+                });
+            }
+        }
+        else if (entity is NhanVien employee)
+        {
+            await EmployeeAccountLinkService.LinkEmployeeToExistingAccountAsync(_db, employee);
         }
 
         try
@@ -144,7 +194,7 @@ public partial class AdminController
         {
             case "nguoi-dung":
             {
-                var account = await _db.NguoiDungs.FindAsync(key);
+                var account = await _db.NguoiDungs.Include(x => x.NhanVien).FirstOrDefaultAsync(x => x.MaNguoiDung == key);
                 if (account == null) return NotFound();
                 if (account.MaNguoiDung == currentUserId && account.TrangThai)
                 {
@@ -158,6 +208,11 @@ public partial class AdminController
                 }
                 account.TrangThai = !account.TrangThai;
                 account.LyDoKhoa = account.TrangThai ? null : reason;
+                if (account.NhanVien != null)
+                {
+                    account.NhanVien.TrangThai = account.TrangThai;
+                    account.NhanVien.LyDoKhoa = account.LyDoKhoa;
+                }
                 tenBanGhi = "Tài khoản";
                 dangHoatDong = account.TrangThai;
                 break;
@@ -179,7 +234,7 @@ public partial class AdminController
             }
             case "nhan-vien":
             {
-                var employee = await _db.NhanViens.FindAsync(key);
+                var employee = await _db.NhanViens.Include(x => x.NguoiDung).FirstOrDefaultAsync(x => x.MaNhanVien == key);
                 if (employee == null) return NotFound();
                 if (employee.TrangThai && string.IsNullOrWhiteSpace(reason))
                 {
@@ -188,6 +243,11 @@ public partial class AdminController
                 }
                 employee.TrangThai = !employee.TrangThai;
                 employee.LyDoKhoa = employee.TrangThai ? null : reason;
+                if (employee.NguoiDung != null)
+                {
+                    employee.NguoiDung.TrangThai = employee.TrangThai;
+                    employee.NguoiDung.LyDoKhoa = employee.LyDoKhoa;
+                }
                 tenBanGhi = "Nhân viên";
                 dangHoatDong = employee.TrangThai;
                 break;

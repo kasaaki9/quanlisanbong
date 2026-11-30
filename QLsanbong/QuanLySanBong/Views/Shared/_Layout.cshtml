@@ -15,24 +15,47 @@
     <script>try{document.documentElement.dataset.theme=localStorage.getItem('sanphui-theme')||'dark'}catch(e){}</script>
 </head>
 <body>
-    <header class="site-header"><div class="header-inner">
-        <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-ball"><i class="bi bi-dribbble"></i></span><span class="brand-name">SÂN PHỦI <b>90</b><small>ĐẶT SÂN · LÊN KÈO</small></span></a>
-        <button class="mobile-menu" type="button" aria-label="Mở menu" aria-expanded="false" id="mobileMenu"><i class="bi bi-list"></i></button>
-        <nav class="main-nav" id="mainNav"><a asp-controller="Home" asp-action="Index">Trang chủ</a><a href="/#fields">Đặt sân</a><a href="/#how">Cách đặt</a><a href="/#contact">Liên hệ</a>
-            @if (User.IsInRole("Nhân viên") || User.IsInRole("Nhân viên thu ngân"))
-            {
-                <a class="admin-dashboard-link" asp-controller="NhanVien" asp-action="Index"><i class="bi bi-speedometer2"></i> Quản lý</a>
-            }
-            else if (User.IsInRole("Admin") || User.IsInRole("Super Admin") || User.IsInRole("Quản trị viên") || User.IsInRole("Quản lý sân"))
-            {
-                <a class="admin-dashboard-link" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Quản lý</a>
-            }
-            @if (User.Identity?.IsAuthenticated == true)
-            {<a class="account-link" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>Tài khoản</span></a>}
-            else
-            {<a class="account-link" asp-controller="Account" asp-action="Login"><i class="bi bi-person-circle"></i><span>Đăng nhập</span></a><a class="button button-nav" asp-controller="Account" asp-action="Register">Tạo tài khoản</a>}
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-ball"><i class="bi bi-dribbble"></i></span><span class="brand-name">SÂN PHỦI <b>90</b><small>ĐẶT SÂN · LÊN KÈO</small></span></a>
+            <button class="mobile-menu" type="button" aria-label="Mở menu" aria-expanded="false" id="mobileMenu"><i class="bi bi-list"></i></button>
+            <nav class="main-nav" id="mainNav">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+                <a href="/#fields">Đặt sân</a>
+                <a href="/#how">Cách đặt</a>
+                <a href="/#contact">Liên hệ</a>
+                @if (User.IsInRole("Nhân viên") || User.IsInRole("Nhân viên thu ngân"))
+                {
+                    <a class="admin-dashboard-link" asp-controller="NhanVien" asp-action="Index"><i class="bi bi-speedometer2"></i> Quản lý</a>
+                }
+                else if (User.IsInRole("Admin") || User.IsInRole("Super Admin") || User.IsInRole("Quản trị viên") || User.IsInRole("Quản lý sân"))
+                {
+                    <a class="admin-dashboard-link" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Quản lý</a>
+                }
+            </nav>
+            <div class="header-actions">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="Chuyển giao diện"><i class="bi bi-sun-fill"></i><span>Sáng</span></button>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="notification-menu" id="notificationMenu">
+                        <button class="notification-toggle" id="notificationToggle" type="button" aria-label="Mở thông báo" aria-expanded="false">
+                            <i class="bi bi-bell"></i><span class="notification-badge" id="notificationBadge" hidden></span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown" hidden>
+                            <header><strong>Thông báo</strong><a asp-controller="ThongBao" asp-action="Index">Xem tất cả</a></header>
+                            <div class="notification-preview" id="notificationPreview"></div>
+                        </div>
+                    </div>
+                    <a class="account-link" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>Tài khoản</span></a>
+                }
+                else
+                {
+                    <a class="account-link" asp-controller="Account" asp-action="Login"><i class="bi bi-person-circle"></i><span>Đăng nhập</span></a>
+                    <a class="button button-nav" asp-controller="Account" asp-action="Register">Tạo tài khoản</a>
+                }
+            </div>
         </div>
-    </div></header>
+    </header>
     <main>@RenderBody()</main>
     <footer class="site-footer" id="contact"><div class="footer-inner"><a class="brand footer-brand" asp-controller="Home" asp-action="Index"><span class="brand-ball"><i class="bi bi-dribbble"></i></span><span class="brand-name">SÂN PHỦI <b>90</b><small>ĐẶT SÂN · LÊN KÈO</small></span></a><p>Sẵn sàng cho trận cầu tiếp theo?<br /><span>Tìm sân phù hợp và hẹn đồng đội ngay hôm nay.</span></p><a class="footer-phone" href="tel:0909123456"><i class="bi bi-telephone-fill"></i> 0909 123 456</a></div><div class="footer-bottom">© @DateTime.Now.Year Sân Phủi 90 · Chơi hết mình, đặt sân thật tiện.</div></footer>
     <div class="support-widget" id="supportWidget">

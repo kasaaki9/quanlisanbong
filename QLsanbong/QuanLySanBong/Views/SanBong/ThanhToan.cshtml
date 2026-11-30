@@ -2,12 +2,78 @@
 @{
     ViewData["Title"] = "Thanh toán";
 }
-<section class="checkout-page"><a class="court-back-link" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@Model.MaSan" asp-route-ngay="@Model.NgayDat.ToString("yyyy-MM-dd")"><i class="bi bi-arrow-left"></i> Quay lại chọn giờ</a><div class="checkout-heading"><span class="eyebrow">SÂN PHỦI 90 · THANH TOÁN</span><h1>Xác nhận lượt đặt sân</h1><p>Kiểm tra thông tin sân và chọn cách thanh toán bạn muốn.</p></div>
+<section class="checkout-page">
+    <a class="court-back-link" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@Model.MaSan" asp-route-ngay="@Model.NgayDat.ToString("yyyy-MM-dd")"><i class="bi bi-arrow-left"></i> Quay lại chọn giờ</a>
+    <div class="checkout-heading"><span class="eyebrow">SÂN PHỦI 90 · ĐẶT SÂN</span><h1>Chọn dịch vụ cho trận đấu</h1><p>Chọn số lượng dịch vụ cần dùng. Bạn sẽ thanh toán sau khi trận đấu hoàn tất.</p></div>
     @if (!string.IsNullOrWhiteSpace(Model.LoiLich)) { <div class="checkout-error"><i class="bi bi-exclamation-circle"></i> @Model.LoiLich</div> }
-    <div class="checkout-grid"><section class="court-panel checkout-panel"><h2>Phương thức thanh toán</h2><p class="checkout-subtitle">Nhân viên sân sẽ xác nhận thanh toán sau khi nhận yêu cầu.</p><form asp-controller="SanBong" asp-action="ThanhToan" method="post" id="checkoutForm">@Html.AntiForgeryToken()<input type="hidden" name="MaSan" value="@Model.MaSan" /><input type="hidden" name="NgayDat" value="@Model.NgayDat.ToString("yyyy-MM-dd")" /><input type="hidden" name="GioBatDau" value="@Model.GioBatDau.ToString(@"hh\:mm")" /><input type="hidden" name="GioKetThuc" value="@Model.GioKetThuc.ToString(@"hh\:mm")" />
-        <div class="payment-method-grid">@foreach (var method in Model.PhuongThucs) { <label class="payment-method"><input type="radio" name="PhuongThuc" value="@method" @(method == Model.PhuongThuc ? "checked" : null) /><span class="payment-method-icon"><i class="bi @(method.Contains("chuyển", StringComparison.OrdinalIgnoreCase) ? "bi-bank" : method.Contains("thẻ", StringComparison.OrdinalIgnoreCase) ? "bi-credit-card" : "bi-cash-coin")"></i></span><span><strong>@method</strong><small>@(method.Contains("chuyển", StringComparison.OrdinalIgnoreCase) ? "Chuyển khoản sau khi sân xác nhận" : method.Contains("thẻ", StringComparison.OrdinalIgnoreCase) ? "Thanh toán tại quầy" : "Thanh toán trực tiếp tại sân")</small></span><i class="bi bi-check-circle-fill payment-check"></i></label> }</div>
-        <div class="checkout-notice"><i class="bi bi-info-circle"></i><span>Đây là yêu cầu đặt sân. Sân sẽ xác nhận khung giờ và hướng dẫn thanh toán; hệ thống chưa trừ tiền tự động.</span></div><button type="submit" class="button button-primary checkout-submit">Gửi yêu cầu đặt sân <i class="bi bi-arrow-right"></i></button>
-    </form></section>
-    <aside class="court-panel checkout-summary"><span class="eyebrow">TÓM TẮT ĐẶT SÂN</span><img src="@Model.HinhAnh" alt="@Model.TenSan" /><h2>@Model.TenSan</h2><span class="summary-type">@Model.TenLoaiSan</span><div class="summary-line"><span><i class="bi bi-calendar-event"></i> Ngày chơi</span><strong>@Model.NgayDat.ToString("dd/MM/yyyy")</strong></div><div class="summary-line"><span><i class="bi bi-clock"></i> Khung giờ</span><strong>@Model.GioBatDau.ToString(@"hh\:mm") – @Model.GioKetThuc.ToString(@"hh\:mm")</strong></div><div class="summary-line"><span><i class="bi bi-hourglass"></i> Thời lượng</span><strong>90 phút</strong></div><div class="summary-line"><span>Giá thuê</span><strong>@Model.GiaMoiGio.ToString("N0") đ/giờ</strong></div><div class="summary-total"><span>Tổng cộng</span><strong>@Model.TongTien.ToString("N0") đ</strong></div></aside></div>
+    <form asp-controller="SanBong" asp-action="ThanhToan" method="post" id="checkoutForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="MaSan" value="@Model.MaSan" />
+        <input type="hidden" name="NgayDat" value="@Model.NgayDat.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="GioBatDau" value="@Model.GioBatDau.ToString(@"hh\:mm")" />
+        <input type="hidden" name="GioKetThuc" value="@Model.GioKetThuc.ToString(@"hh\:mm")" />
+        <div class="checkout-grid">
+            <section class="court-panel checkout-panel">
+                <h2>Dịch vụ đi kèm</h2>
+                <p class="checkout-subtitle">Dịch vụ được giữ cùng phiếu đặt. Số lượng tồn kho được kiểm tra lại khi gửi yêu cầu.</p>
+                @if (Model.DichVuOptions.Count == 0)
+                {
+                    <div class="booking-services-empty"><i class="bi bi-cup-hot"></i><span>Hiện chưa có dịch vụ khả dụng. Bạn vẫn có thể đặt sân.</span></div>
+                }
+                else
+                {
+                    <div class="booking-service-list">
+                    @for (var i = 0; i < Model.DichVuOptions.Count; i++)
+                    {
+                        var service = Model.DichVuOptions[i];
+                        <article class="booking-service-choice" data-service-row data-price="@service.DonGia.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                            <input type="hidden" name="DichVuOptions[@i].MaDichVu" value="@service.MaDichVu" />
+                            <div class="booking-service-icon"><i class="bi bi-cup-straw"></i></div>
+                            <div class="booking-service-info"><strong>@service.TenDichVu</strong><span>@service.DonGia.ToString("N0") đ / @(service.DonViTinh ?? "đơn vị") · Còn @service.SoLuongTon</span></div>
+                            <label class="booking-service-quantity">Số lượng<input type="number" name="DichVuOptions[@i].SoLuongChon" value="@service.SoLuongChon" min="0" max="@service.SoLuongTon" step="1" inputmode="numeric" data-service-quantity /></label>
+                        </article>
+                    }
+                    </div>
+                }
+                <div class="checkout-notice"><i class="bi bi-info-circle"></i><span>Đặt sân chưa thu tiền. Sau khi nhân viên xác nhận trận đã hoàn tất, hóa đơn sẽ xuất hiện trong hồ sơ của bạn để gửi yêu cầu thanh toán.</span></div>
+                <button type="submit" class="button button-primary checkout-submit">Gửi yêu cầu đặt sân <i class="bi bi-arrow-right"></i></button>
+            </section>
+            <aside class="court-panel checkout-summary">
+                <span class="eyebrow">TÓM TẮT ĐẶT SÂN</span><img src="@Model.HinhAnh" alt="@Model.TenSan" />
+                <h2>@Model.TenSan</h2><span class="summary-type">@Model.TenLoaiSan</span>
+                <div class="summary-line"><span><i class="bi bi-calendar-event"></i> Ngày chơi</span><strong>@Model.NgayDat.ToString("dd/MM/yyyy")</strong></div>
+                <div class="summary-line"><span><i class="bi bi-clock"></i> Khung giờ</span><strong>@Model.GioBatDau.ToString(@"hh\:mm") – @Model.GioKetThuc.ToString(@"hh\:mm")</strong></div>
+                <div class="summary-line"><span><i class="bi bi-hourglass"></i> Thời lượng</span><strong>90 phút</strong></div>
+                <div class="summary-line"><span>Tiền sân</span><strong>@Model.TongTien.ToString("N0") đ</strong></div>
+                <div class="summary-line"><span>Dịch vụ</span><strong id="serviceTotal">@Model.TongTienDichVu.ToString("N0") đ</strong></div>
+                <div class="summary-total"><span>Dự kiến thanh toán sau trận</span><strong id="bookingTotal" data-court-total="@Model.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)">@Model.TongThanhToanDuKien.ToString("N0") đ</strong></div>
+            </aside>
+        </div>
+    </form>
 </section>
+@section Styles { <link rel="stylesheet" href="~/css/booking-payment.css" asp-append-version="true" /> }
+@section Scripts {
+<script>
+(() => {
+    const rows = [...document.querySelectorAll('[data-service-row]')];
+    const serviceTotal = document.getElementById('serviceTotal');
+    const bookingTotal = document.getElementById('bookingTotal');
+    const courtTotal = Number(bookingTotal?.dataset.courtTotal || 0);
+    const format = value => new Intl.NumberFormat('vi-VN').format(value) + ' đ';
+    const update = () => {
+        const services = rows.reduce((sum, row) => {
+            const input = row.querySelector('[data-service-quantity]');
+            const quantity = Math.max(0, Number.parseInt(input.value || '0', 10) || 0);
+            const maximum = Number(input.max || 0);
+            if (quantity > maximum) input.value = maximum;
+            return sum + Number(row.dataset.price || 0) * Math.min(quantity, maximum);
+        }, 0);
+        serviceTotal.textContent = format(services);
+        bookingTotal.textContent = format(courtTotal + services);
+    };
+    rows.forEach(row => row.querySelector('[data-service-quantity]').addEventListener('input', update));
+    update();
+})();
+</script>
+}
 

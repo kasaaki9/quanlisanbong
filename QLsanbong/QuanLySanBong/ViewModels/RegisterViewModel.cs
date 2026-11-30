@@ -18,6 +18,7 @@ namespace QuanLySanBong.ViewModels
 
         [Required(ErrorMessage = "Vui lòng nhập email.")]
         [EmailAddress(ErrorMessage = "Email chưa đúng định dạng.")]
+        [RegularExpression(@"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$", ErrorMessage = "Email phải có tên miền hợp lệ, ví dụ tenban@example.com.")]
         [StringLength(100, ErrorMessage = "Email tối đa 100 ký tự.")]
         public string Email { get; set; } = string.Empty;
 

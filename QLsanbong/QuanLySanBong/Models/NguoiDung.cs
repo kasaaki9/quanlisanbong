@@ -15,8 +15,10 @@ public class NguoiDung
     public int MaVaiTro { get; set; }
 
     public VaiTro? VaiTro { get; set; }
+    public NhanVien? NhanVien { get; set; }
     public ICollection<LichSu> LichSus { get; set; } = new List<LichSu>();
     public ICollection<ThongBao> ThongBaos { get; set; } = new List<ThongBao>();
+    public ICollection<PhieuDatSan> PhieuDatSans { get; set; } = new List<PhieuDatSan>();
     public ICollection<DanhGia> DanhGias { get; set; } = new List<DanhGia>();
     public ICollection<HoTro> HoTros { get; set; } = new List<HoTro>();
 }

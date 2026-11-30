@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
+using QuanLySanBong.Services;
 using QuanLySanBong.ViewModels;
 
 namespace QuanLySanBong.Controllers;
@@ -31,13 +32,7 @@ public class NhanVienController : Controller
         }
 
         var name = account.HoTen;
-        NhanVien? employee = null;
-        if (!string.IsNullOrWhiteSpace(account.Email))
-            employee = await _db.NhanViens.AsNoTracking().FirstOrDefaultAsync(x => x.Email == account.Email);
-        if (employee == null && !string.IsNullOrWhiteSpace(account.SoDienThoai))
-            employee = await _db.NhanViens.AsNoTracking().FirstOrDefaultAsync(x => x.SoDienThoai == account.SoDienThoai);
-        if (employee == null)
-            employee = await _db.NhanViens.AsNoTracking().FirstOrDefaultAsync(x => x.HoTen == account.HoTen);
+        var employee = await EmployeeAccountLinkService.FindForAccountAsync(_db, account);
 
         if (employee is { TrangThai: false })
         {
@@ -183,15 +178,21 @@ public class NhanVienController : Controller
             GioBatDau = model.GioBatDau,
             GioKetThuc = model.GioKetThuc,
             TongTienSan = decimal.Round(rate.GiaTien * (decimal)BookingDuration.TotalHours, 0),
-            TrangThai = "Đã xác nhận",
+            TrangThai = "Chờ xác nhận",
             GhiChu = string.IsNullOrWhiteSpace(model.GhiChu)
                 ? "Được nhân viên tạo trực tiếp."
                 : $"Được nhân viên tạo trực tiếp. {model.GhiChu.Trim()}",
             NgayTao = DateTime.Now
         };
+        await using var bookingTransaction = await _db.Database.BeginTransactionAsync();
         _db.PhieuDatSans.Add(booking);
         await _db.SaveChangesAsync();
-        TempData["AdminSuccess"] = $"Đã tạo và xác nhận phiếu #{booking.MaPhieu} với tiền sân {booking.TongTienSan:N0} đ.";
+        _db.LichSus.Add(ActivityLogService.Create(account.MaNguoiDung, "Tạo phiếu đặt sân",
+            $"Nhân viên {account.HoTen} lập phiếu #{booking.MaPhieu} cho khách {customer.HoTen}, sân {field.TenSan}, {booking.NgayDat:dd/MM/yyyy} {booking.GioBatDau:hh\\:mm}–{booking.GioKetThuc:hh\\:mm}.",
+            fieldId: booking.MaSan, bookingId: booking.MaPhieu));
+        await _db.SaveChangesAsync();
+        await bookingTransaction.CommitAsync();
+        TempData["AdminSuccess"] = $"Đã tạo phiếu #{booking.MaPhieu}, đang chờ xác nhận. Tiền sân: {booking.TongTienSan:N0} đ.";
         return RedirectToAction("Module", "Admin", new { id = "phieu-dat-san" });
     }
 
@@ -223,23 +224,19 @@ public class NhanVienController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        if (status is not ("Đã xác nhận" or "Đã hủy"))
+        if (status is not ("Đã xác nhận" or "Đã hủy" or "Đã hoàn thành"))
             return BadRequest();
 
-        var booking = await _db.PhieuDatSans.FirstOrDefaultAsync(x => x.MaPhieu == id);
-        if (booking == null) return NotFound();
-        if (booking.TrangThai != "Chờ xác nhận")
+        var workflow = new BookingWorkflowService(_db);
+        var result = status switch
         {
-            TempData["AdminError"] = "Phiếu này không còn ở trạng thái chờ xác nhận.";
-            return RedirectToAction("Module", "Admin", new { id = "phieu-dat-san" });
-        }
-
-        booking.TrangThai = status;
-        await _db.SaveChangesAsync();
-        TempData["AdminSuccess"] = status == "Đã xác nhận"
-            ? $"Đã xác nhận phiếu đặt sân #{id}."
-            : $"Đã hủy phiếu đặt sân #{id}.";
-        return RedirectToAction("Module", "Admin", new { id = "phieu-dat-san" });
+            "Đã xác nhận" => await workflow.ConfirmAsync(id, employee.MaNhanVien, account.MaNguoiDung),
+            "Đã hoàn thành" => await workflow.CompleteAsync(id, account.MaNguoiDung),
+            _ => await workflow.CancelByManagerAsync(id, account.MaNguoiDung)
+        };
+        TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Message;
+        var moduleId = result.Success && status == "Đã xác nhận" ? "hoa-don" : "phieu-dat-san";
+        return RedirectToAction("Module", "Admin", new { id = moduleId });
     }
 
     [HttpPost]
@@ -258,7 +255,7 @@ public class NhanVienController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var booking = await _db.PhieuDatSans.FirstOrDefaultAsync(x => x.MaPhieu == bookingId);
+        var booking = await _db.PhieuDatSans.Include(x => x.DichVuDatSans).FirstOrDefaultAsync(x => x.MaPhieu == bookingId);
         if (booking == null) return NotFound();
         if (booking.TrangThai != "Đã xác nhận")
         {
@@ -271,20 +268,38 @@ public class NhanVienController : Controller
             return RedirectToAction("Module", "Admin", new { id = "phieu-dat-san" });
         }
 
-        _db.HoaDons.Add(new HoaDon
+        var invoice = new HoaDon
         {
             MaPhieu = booking.MaPhieu,
             MaNhanVienLap = employee.MaNhanVien,
             NgayLap = DateTime.Now,
             TongTienSan = booking.TongTienSan,
-            TongTienDichVu = 0,
-            TongCong = booking.TongTienSan,
+            TongTienDichVu = booking.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia),
+            TongCong = booking.TongTienSan + booking.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia),
             TrangThai = false
-        });
-
+        };
+        await using var invoiceTransaction = await _db.Database.BeginTransactionAsync();
         try
         {
+            _db.HoaDons.Add(invoice);
             await _db.SaveChangesAsync();
+            foreach (var service in booking.DichVuDatSans)
+            {
+                _db.ChiTietHoaDons.Add(new ChiTietHoaDon
+                {
+                    MaHoaDon = invoice.MaHoaDon,
+                    MaDichVu = service.MaDichVu,
+                    SoLuong = service.SoLuong,
+                    DonGia = service.DonGia,
+                    ThanhTien = service.SoLuong * service.DonGia
+                });
+            }
+            await _db.SaveChangesAsync();
+            _db.LichSus.Add(ActivityLogService.Create(account.MaNguoiDung, "Lập hóa đơn",
+                $"Nhân viên {account.HoTen} lập hóa đơn #{invoice.MaHoaDon} cho phiếu #{booking.MaPhieu}, sân #{booking.MaSan}.",
+                fieldId: booking.MaSan, bookingId: booking.MaPhieu, invoiceId: invoice.MaHoaDon));
+            await _db.SaveChangesAsync();
+            await invoiceTransaction.CommitAsync();
             TempData["AdminSuccess"] = $"Đã lập hóa đơn cho phiếu #{bookingId}.";
         }
         catch (DbUpdateException)
@@ -316,8 +331,15 @@ public class NhanVienController : Controller
         if (!allowedMethods.Contains(paymentMethod))
             return BadRequest();
 
-        var invoice = await _db.HoaDons.FirstOrDefaultAsync(x => x.MaHoaDon == id);
+        var invoice = await _db.HoaDons.Include(x => x.PhieuDatSan).ThenInclude(x => x!.KhachHang)
+            .Include(x => x.PhieuDatSan).ThenInclude(x => x!.NguoiDungDat)
+            .FirstOrDefaultAsync(x => x.MaHoaDon == id);
         if (invoice == null) return NotFound();
+        if (invoice.PhieuDatSan?.TrangThai != "Đã hoàn thành")
+        {
+            TempData["AdminError"] = "Chỉ ghi nhận thanh toán sau khi trận đấu hoàn tất.";
+            return RedirectToAction("Module", "Admin", new { id = "hoa-don" });
+        }
         if (invoice.TrangThai)
         {
             TempData["AdminError"] = "Hóa đơn này đã được thanh toán.";
@@ -326,6 +348,36 @@ public class NhanVienController : Controller
 
         invoice.PhuongThucThanhToan = paymentMethod;
         invoice.TrangThai = true;
+        var booking = invoice.PhieuDatSan;
+        var payerName = booking?.KhachHang?.HoTen ?? booking?.NguoiDungDat?.HoTen ?? "Khách hàng";
+        var payerAccountId = booking?.MaNguoiDungDat;
+        if (!payerAccountId.HasValue && booking?.KhachHang != null)
+        {
+            var customerEmail = booking.KhachHang.Email;
+            var customerPhone = booking.KhachHang.SoDienThoai;
+            payerAccountId = await _db.NguoiDungs.AsNoTracking()
+                .Where(user => (!string.IsNullOrWhiteSpace(customerEmail) && user.Email == customerEmail) ||
+                               (!string.IsNullOrWhiteSpace(customerPhone) && user.SoDienThoai == customerPhone))
+                .Select(user => (int?)user.MaNguoiDung)
+                .FirstOrDefaultAsync();
+        }
+        var paymentTypeId = await _db.LoaiThanhToans.AsNoTracking()
+            .Where(type => type.TenLoaiTT == paymentMethod)
+            .Select(type => (int?)type.MaLoaiTT)
+            .FirstOrDefaultAsync();
+        var paymentVerb = paymentMethod == "Chuyển khoản" ? "chuyển khoản" : "thanh toán";
+        _db.LichSus.Add(ActivityLogService.Create(payerAccountId ?? account.MaNguoiDung,
+            "Ghi nhận thanh toán",
+            $"Khách {payerName} {paymentVerb} hóa đơn #{invoice.MaHoaDon} bằng {paymentMethod}, tổng tiền {invoice.TongCong:N0} đ. Nhân viên xác nhận: {account.HoTen}.",
+            paymentTypeId, booking?.MaSan, invoice.MaPhieu, invoice.MaHoaDon));
+        if (payerAccountId.HasValue)
+            _db.ThongBaos.Add(new ThongBao
+            {
+                MaNguoiDung = payerAccountId.Value,
+                NgayGui = DateTime.Now,
+                TrangThai = false,
+                NoiDung = $"Thanh toán hóa đơn #{invoice.MaHoaDon} đã được nhân viên xác nhận. Số tiền {invoice.TongCong:N0} đ, phương thức {paymentMethod}. Cảm ơn bạn đã đặt sân!"
+            });
         await _db.SaveChangesAsync();
         TempData["AdminSuccess"] = $"Đã ghi nhận thanh toán hóa đơn #{id} bằng {paymentMethod}.";
         return RedirectToAction("Module", "Admin", new { id = "hoa-don" });
@@ -340,13 +392,7 @@ public class NhanVienController : Controller
         if (account == null || !account.TrangThai)
             return (null, null);
 
-        NhanVien? employee = null;
-        if (!string.IsNullOrWhiteSpace(account.Email))
-            employee = await _db.NhanViens.FirstOrDefaultAsync(x => x.Email == account.Email);
-        if (employee == null && !string.IsNullOrWhiteSpace(account.SoDienThoai))
-            employee = await _db.NhanViens.FirstOrDefaultAsync(x => x.SoDienThoai == account.SoDienThoai);
-        if (employee == null)
-            employee = await _db.NhanViens.FirstOrDefaultAsync(x => x.HoTen == account.HoTen);
+        var employee = await EmployeeAccountLinkService.FindForAccountAsync(_db, account, tracking: true);
 
         return (account, employee);
     }

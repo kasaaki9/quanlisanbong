@@ -1,5 +1,19 @@
 ﻿@model QuanLySanBong.ViewModels.DatSanHoanTatViewModel
 @{
-    ViewData["Title"] = "Đã gửi yêu cầu đặt sân";
+    var isPending = Model.TrangThai == "Chờ xác nhận";
+    var isConfirmed = Model.TrangThai == "Đã xác nhận";
+    var statusClass = isPending ? "pending-text" : isConfirmed ? "confirmed-text" : "cancelled-text";
+    ViewData["Title"] = "Trạng thái đặt sân";
 }
-<section class="booking-done-page"><div class="booking-done-card"><span class="booking-done-icon"><i class="bi bi-check-lg"></i></span><span class="eyebrow">YÊU CẦU ĐÃ ĐƯỢC GỬI</span><h1>Đang chờ sân xác nhận</h1><p>Yêu cầu đặt sân của bạn đã được lưu. Nhân viên sẽ xác nhận lịch và phương thức thanh toán.</p><div class="done-summary"><div><small>Mã phiếu</small><strong>#@Model.MaPhieu.ToString("D6")</strong></div><div><small>Sân</small><strong>@Model.TenSan</strong></div><div><small>Ngày & giờ</small><strong>@Model.NgayDat.ToString("dd/MM/yyyy") · @Model.GioBatDau.ToString(@"hh\:mm") – @Model.GioKetThuc.ToString(@"hh\:mm")</strong></div><div><small>Phương thức</small><strong>@Model.PhuongThuc</strong></div><div><small>Tổng tiền sân</small><strong>@Model.TongTien.ToString("N0") đ</strong></div><div><small>Trạng thái</small><strong class="pending-text">@Model.TrangThai</strong></div></div><div class="done-actions"><a class="button button-primary" asp-controller="Account" asp-action="Profile">Xem tài khoản</a><a class="button button-secondary" asp-controller="Home" asp-action="Index">Về trang chủ</a></div></div></section>
+@section Styles {
+    <link rel="stylesheet" href="~/css/booking-status.css" asp-append-version="true" />
+}
+<section class="booking-done-page"><div class="booking-done-card"><span class="booking-done-icon"><i class="bi bi-check-lg"></i></span><span class="eyebrow">@(isPending ? "YÊU CẦU ĐÃ ĐƯỢC GỬI" : "TRẠNG THÁI PHIẾU ĐẶT SÂN")</span><h1>@(isPending ? "Đang chờ sân xác nhận" : isConfirmed ? "Đặt sân đã được xác nhận" : "Phiếu đặt sân đã hủy")</h1><p>@(isPending ? "Yêu cầu đặt sân đã được lưu. Bạn có thể hủy phiếu khi sân chưa xác nhận." : isConfirmed ? "Lịch sân đã được xác nhận. Hóa đơn đã được tạo; bạn sẽ nhận thông báo trong tài khoản." : "Phiếu này đã được hủy.")</p><div class="done-summary"><div><small>Mã phiếu</small><strong>#@Model.MaPhieu.ToString("D6")</strong></div><div><small>Sân</small><strong>@Model.TenSan</strong></div><div><small>Ngày & giờ</small><strong>@Model.NgayDat.ToString("dd/MM/yyyy") · @Model.GioBatDau.ToString(@"hh\:mm") – @Model.GioKetThuc.ToString(@"hh\:mm")</strong></div><div><small>Phương thức</small><strong>@Model.PhuongThuc</strong></div><div><small>Tổng tiền sân</small><strong>@Model.TongTien.ToString("N0") đ</strong></div><div><small>Trạng thái</small><strong class="@statusClass">@Model.TrangThai</strong></div></div><div class="done-actions">
+    @if (isPending)
+    {
+        <form asp-controller="Account" asp-action="CancelBooking" asp-route-id="@Model.MaPhieu" method="post" onsubmit="return confirm('Bạn muốn hủy phiếu đặt sân này?')">
+            @Html.AntiForgeryToken()
+            <button class="button button-secondary" type="submit"><i class="bi bi-x-circle"></i> Hủy phiếu</button>
+        </form>
+    }
+    <a class="button button-primary" asp-controller="Account" asp-action="Profile">Xem tài khoản</a><a class="button button-secondary" asp-controller="Home" asp-action="Index">Về trang chủ</a></div></div></section>

@@ -5,10 +5,15 @@
     Layout = "_Layout";
     var avatarLetter = string.IsNullOrWhiteSpace(Model.HoTen) ? "U" : Model.HoTen.Trim().Substring(0, 1).ToUpperInvariant();
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/profile-bookings.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/booking-payment.css" asp-append-version="true" />
+}
 
 <section class="profile-page">
     <nav class="profile-breadcrumb" aria-label="Điều hướng"><a asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Trang chủ</a><i class="bi bi-chevron-right"></i><span>Hồ sơ cá nhân</span></nav>
     @if (TempData["ProfileSuccess"] is string profileSuccess) { <div class="profile-alert success"><i class="bi bi-check-circle-fill"></i> @profileSuccess</div> }
+    @if (TempData["ProfileError"] is string profileError) { <div class="profile-alert error"><i class="bi bi-exclamation-circle-fill"></i> @profileError</div> }
 
     <section class="profile-hero">
         <div class="profile-hero-copy"><span class="profile-eyebrow"><i class="bi bi-dribbble"></i> SÂN PHỦI 90 · TÀI KHOẢN</span><h1>Chào mừng trở lại,<br /><span>@Model.HoTen</span></h1><p>Quản lý thông tin cá nhân và sẵn sàng cho trận đấu tiếp theo.</p>
@@ -31,4 +36,62 @@
 
         <aside class="profile-card profile-help-card"><span class="profile-eyebrow">SẴN SÀNG RA SÂN?</span><h2>Hẹn đồng đội<br />lên kèo thôi!</h2><p>Chọn loại sân và ngày phù hợp để bắt đầu tìm lịch chơi.</p><a href="/#booking" class="profile-help-link">Tìm sân phù hợp <i class="bi bi-arrow-up-right"></i></a><div class="profile-help-divider"></div><a class="profile-support-link" href="tel:0909123456"><i class="bi bi-headset"></i><span><small>Cần hỗ trợ đặt sân?</small><strong>0909 123 456</strong></span></a></aside>
     </div>
+
+    @if (Model.HienThiDatSan)
+    {
+        <section class="profile-card profile-bookings-card">
+            <div class="profile-card-heading">
+                <span class="profile-card-icon"><i class="bi bi-calendar2-check"></i></span>
+                <div><h2>Lịch đặt sân của bạn</h2><p>Theo dõi trạng thái và hủy phiếu đang chờ xác nhận.</p></div>
+            </div>
+            @if (Model.DatSans.Count == 0)
+            {
+                <div class="profile-bookings-empty"><i class="bi bi-calendar-x"></i><span>Bạn chưa có phiếu đặt sân nào.</span><a href="/#booking">Tìm sân để đặt</a></div>
+            }
+            else
+            {
+                <div class="profile-booking-list">
+                    @foreach (var booking in Model.DatSans)
+                    {
+                        var statusClass = booking.TrangThai == "Chờ xác nhận" ? "pending" : booking.TrangThai == "Đã xác nhận" ? "confirmed" : booking.TrangThai == "Đã hoàn thành" ? "completed" : "cancelled";
+                        <article class="profile-booking-item">
+                            <div class="profile-booking-main">
+                                <div><strong>@booking.TenSan</strong><small>Phiếu #@booking.MaPhieu · @booking.NgayDat.ToString("dd/MM/yyyy") · @booking.GioBatDau.ToString(@"hh\:mm")–@booking.GioKetThuc.ToString(@"hh\:mm")</small></div>
+                                <span class="profile-booking-status @statusClass">@booking.TrangThai</span>
+                            </div>
+                            @if (booking.DichVu.Count > 0)
+                            {
+                                <div class="profile-booking-services"><strong>Dịch vụ đã chọn</strong><ul>@foreach (var service in booking.DichVu) { <li>@service.TenDichVu × @service.SoLuong <span>@service.ThanhTien.ToString("N0") đ</span></li> }</ul></div>
+                            }
+                            <div class="profile-booking-footer">
+                                <strong>@(booking.MaHoaDon.HasValue ? booking.TongCong : booking.TongTienSan).ToString("N0") đ</strong>
+                                @if (booking.MaHoaDon.HasValue)
+                                {
+                                    <span class="profile-invoice-state">Hóa đơn #@booking.MaHoaDon · @(booking.HoaDonDaThanhToan ? "Đã thanh toán" : booking.PhuongThucThanhToan == null ? "Chưa thanh toán" : $"Đã gửi yêu cầu · {booking.PhuongThucThanhToan}")</span>
+                                }
+                                @if (booking.TrangThai == "Đã hoàn thành" && booking.MaHoaDon.HasValue && !booking.HoaDonDaThanhToan)
+                                {
+                                    if (string.IsNullOrWhiteSpace(booking.PhuongThucThanhToan))
+                                    {
+                                        <a class="profile-pay-button" asp-controller="Account" asp-action="ThanhToanHoaDon" asp-route-id="@booking.MaHoaDon"><i class="bi bi-credit-card"></i> Thanh toán hóa đơn</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="profile-payment-pending"><i class="bi bi-hourglass-split"></i> Chờ nhân viên xác nhận</span>
+                                    }
+                                }
+                                @if (booking.TrangThai == "Chờ xác nhận")
+                                {
+                                    <form asp-controller="Account" asp-action="CancelBooking" asp-route-id="@booking.MaPhieu" method="post" onsubmit="return confirm('Bạn muốn hủy phiếu đặt sân này?')">
+                                        @Html.AntiForgeryToken()
+                                        <button class="profile-booking-cancel" type="submit"><i class="bi bi-x-circle"></i> Hủy phiếu</button>
+                                    </form>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
 </section>

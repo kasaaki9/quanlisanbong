@@ -11,7 +11,9 @@ public class NhanVien
     [StringLength(50)] public string? ChucVu { get; set; }
     public bool TrangThai { get; set; } = true;
     [StringLength(500)] public string? LyDoKhoa { get; set; }
+    public int? MaNguoiDung { get; set; }
 
+    public NguoiDung? NguoiDung { get; set; }
     public ICollection<HoaDon> HoaDons { get; set; } = new List<HoaDon>();
     public ICollection<CaLamViec> CaLamViecs { get; set; } = new List<CaLamViec>();
     public ICollection<LichLam> LichLams { get; set; } = new List<LichLam>();

@@ -14,9 +14,12 @@ public class PhieuDatSan
     public DateTime NgayTao { get; set; } = DateTime.Now;
     public int MaKhachHang { get; set; }
     public int MaSan { get; set; }
+    public int? MaNguoiDungDat { get; set; }
 
     public KhachHang? KhachHang { get; set; }
+    public NguoiDung? NguoiDungDat { get; set; }
     public SanBong? SanBong { get; set; }
     public HoaDon? HoaDon { get; set; }
     public ICollection<DanhGia> DanhGias { get; set; } = new List<DanhGia>();
+    public ICollection<PhieuDatSanDichVu> DichVuDatSans { get; set; } = new List<PhieuDatSanDichVu>();
 }

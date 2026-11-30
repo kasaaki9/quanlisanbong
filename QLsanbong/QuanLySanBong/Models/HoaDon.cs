@@ -6,7 +6,7 @@ public class HoaDon
 {
     [Key] public int MaHoaDon { get; set; }
     public int MaPhieu { get; set; }
-    public int MaNhanVienLap { get; set; }
+    public int? MaNhanVienLap { get; set; }
     public DateTime NgayLap { get; set; } = DateTime.Now;
     public decimal TongTienSan { get; set; }
     public decimal TongTienDichVu { get; set; }

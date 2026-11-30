@@ -79,6 +79,19 @@ public class DatSanThanhToanViewModel
     public string PhuongThuc { get; set; } = "Tiền mặt";
     public string? LoiLich { get; set; }
     public List<string> PhuongThucs { get; set; } = new();
+    public List<DatSanDichVuOptionViewModel> DichVuOptions { get; set; } = new();
+    public decimal TongTienDichVu { get; set; }
+    public decimal TongThanhToanDuKien => TongTien + TongTienDichVu;
+}
+
+public class DatSanDichVuOptionViewModel
+{
+    public int MaDichVu { get; set; }
+    public string TenDichVu { get; set; } = string.Empty;
+    public string? DonViTinh { get; set; }
+    public decimal DonGia { get; set; }
+    public int SoLuongTon { get; set; }
+    public int SoLuongChon { get; set; }
 }
 
 public class DatSanHoanTatViewModel
@@ -89,6 +102,22 @@ public class DatSanHoanTatViewModel
     public TimeSpan GioBatDau { get; set; }
     public TimeSpan GioKetThuc { get; set; }
     public decimal TongTien { get; set; }
+    public decimal TongTienDichVu { get; set; }
     public string TrangThai { get; set; } = string.Empty;
     public string PhuongThuc { get; set; } = string.Empty;
+}
+
+public class ThanhToanHoaDonViewModel
+{
+    public int MaHoaDon { get; set; }
+    public int MaPhieu { get; set; }
+    public string TenSan { get; set; } = string.Empty;
+    public DateTime NgayDat { get; set; }
+    public TimeSpan GioBatDau { get; set; }
+    public TimeSpan GioKetThuc { get; set; }
+    public decimal TongTienSan { get; set; }
+    public decimal TongTienDichVu { get; set; }
+    public decimal TongCong { get; set; }
+    public string? PhuongThucDaChon { get; set; }
+    public List<ProfileBookingServiceViewModel> DichVu { get; set; } = new();
 }
