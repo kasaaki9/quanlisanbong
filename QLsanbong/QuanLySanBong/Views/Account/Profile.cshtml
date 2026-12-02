@@ -64,7 +64,7 @@
                                 <div class="profile-booking-services"><strong>Dịch vụ đã chọn</strong><ul>@foreach (var service in booking.DichVu) { <li>@service.TenDichVu × @service.SoLuong <span>@service.ThanhTien.ToString("N0") đ</span></li> }</ul></div>
                             }
                             <div class="profile-booking-footer">
-                                <strong>@(booking.MaHoaDon.HasValue ? booking.TongCong : booking.TongTienSan).ToString("N0") đ</strong>
+                                <strong>@((booking.MaHoaDon.HasValue ? booking.TongCong : booking.TongTienSan).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</strong>
                                 @if (booking.MaHoaDon.HasValue)
                                 {
                                     <span class="profile-invoice-state">Hóa đơn #@booking.MaHoaDon · @(booking.HoaDonDaThanhToan ? "Đã thanh toán" : booking.PhuongThucThanhToan == null ? "Chưa thanh toán" : $"Đã gửi yêu cầu · {booking.PhuongThucThanhToan}")</span>

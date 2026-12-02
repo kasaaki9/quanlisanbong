@@ -1,0 +1,50 @@
+/* Readability adjustments for the admin area. */
+body.admin-body:not(.staff-body){font-size:14px}
+.admin-body:not(.staff-body) .admin-brand{font-size:17px}
+.admin-body:not(.staff-body) .admin-brand small{font-size:10px}
+.admin-body:not(.staff-body) .sidebar-caption,.admin-body:not(.staff-body) .nav-group-label{font-size:11px}
+.admin-body:not(.staff-body) .admin-nav-link{min-height:43px;font-size:12px}
+.admin-body:not(.staff-body) .admin-nav-link i{font-size:16px}
+.admin-body:not(.staff-body) .admin-nav-link em,.admin-body:not(.staff-body) .sidebar-bottom a{font-size:11px}
+.admin-body:not(.staff-body) .admin-page-title span{font-size:15px}
+.admin-body:not(.staff-body) .admin-page-title small,.admin-body:not(.staff-body) .admin-user-label small{font-size:11px}
+.admin-body:not(.staff-body) .admin-user-label strong{font-size:12px}
+.admin-body:not(.staff-body) .admin-content{font-size:14px}
+.admin-body:not(.staff-body) .admin-eyebrow{font-size:10px}
+.admin-body:not(.staff-body) .dashboard-intro h1,.admin-body:not(.staff-body) .module-heading h2,.admin-body:not(.staff-body) .module-page-heading h1{font-size:clamp(27px,2.2vw,32px)}
+.admin-body:not(.staff-body) .dashboard-intro p,.admin-body:not(.staff-body) .module-heading p,.admin-body:not(.staff-body) .module-page-heading p{font-size:12px;line-height:1.7}
+.admin-body:not(.staff-body) .metric-top{font-size:12px}
+.admin-body:not(.staff-body) .metric-note{font-size:10px}
+.admin-body:not(.staff-body) .metric-foot,.admin-body:not(.staff-body) .metric-card>strong small{font-size:12px}
+.admin-body:not(.staff-body) .panel-heading h2,.admin-body:not(.staff-body) .module-list-toolbar h2{font-size:15px}
+.admin-body:not(.staff-body) .panel-link,.admin-body:not(.staff-body) .table-count,.admin-body:not(.staff-body) .chart-unit{font-size:10px}
+.admin-body:not(.staff-body) .admin-table{font-size:11px}
+.admin-body:not(.staff-body) .admin-table th{font-size:10px}
+.admin-body:not(.staff-body) .admin-table td{font-size:11px}
+.admin-body:not(.staff-body) .admin-table td strong{font-size:12px}
+.admin-body:not(.staff-body) .admin-table td small{font-size:10px}
+.admin-body:not(.staff-body) .status-pill{font-size:10px}
+.admin-body:not(.staff-body) .module-list-toolbar>div>span,.admin-body:not(.staff-body) .module-total span{font-size:10px}
+.admin-body:not(.staff-body) .module-search input{font-size:12px}
+.admin-body:not(.staff-body) .admin-add-button,.admin-body:not(.staff-body) .module-back{font-size:12px}
+.admin-body:not(.staff-body) .module-action-edit,.admin-body:not(.staff-body) .module-action-delete,.admin-body:not(.staff-body) .module-action-view,.admin-body:not(.staff-body) .module-action-confirm,.admin-body:not(.staff-body) .module-action-cancel,.admin-body:not(.staff-body) .module-action-invoice,.admin-body:not(.staff-body) .module-action-lock{font-size:10px}
+.admin-body:not(.staff-body) .module-alert,.admin-body:not(.staff-body) .empty-state span,.admin-body:not(.staff-body) .empty-row{font-size:11px}
+.admin-body:not(.staff-body) .empty-state strong{font-size:13px}
+.admin-body:not(.staff-body) .admin-create-field label{font-size:12px}
+.admin-body:not(.staff-body) .admin-create-field input,.admin-body:not(.staff-body) .admin-create-field select,.admin-body:not(.staff-body) .admin-create-field textarea{font-size:13px}
+.admin-body:not(.staff-body) .record-detail-heading h2{font-size:25px}
+.admin-body:not(.staff-body) .record-detail-heading p{font-size:12px}
+.admin-body:not(.staff-body) .record-detail-kicker,.admin-body:not(.staff-body) .record-detail-status{font-size:10px}
+.admin-body:not(.staff-body) .record-detail-highlight-copy small{font-size:10px}
+.admin-body:not(.staff-body) .record-detail-highlight-copy strong{font-size:15px}
+.admin-body:not(.staff-body) .record-detail-section-title{font-size:13px}
+.admin-body:not(.staff-body) .record-detail-field span{font-size:11px}
+.admin-body:not(.staff-body) .record-detail-field strong{font-size:12px}
+.admin-body:not(.staff-body) .record-detail-related-heading div,.admin-body:not(.staff-body) .record-detail-related-heading span{font-size:10px}
+.admin-body:not(.staff-body) .record-detail-related-copy strong{font-size:12px}
+.admin-body:not(.staff-body) .record-detail-related-copy small,.admin-body:not(.staff-body) .record-detail-related-badge{font-size:10px}
+.admin-body:not(.staff-body) .admin-footer{font-size:11px}
+@media(max-width:650px){
+ .admin-body:not(.staff-body) .admin-content{padding:20px 14px 30px}
+ .admin-body:not(.staff-body) .dashboard-intro h1,.admin-body:not(.staff-body) .module-heading h2,.admin-body:not(.staff-body) .module-page-heading h1{font-size:25px}
+}

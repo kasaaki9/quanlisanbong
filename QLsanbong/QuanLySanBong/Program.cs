@@ -174,6 +174,7 @@ if (app.Environment.IsDevelopment())
     if (!await db.LoaiThanhToans.AnyAsync())
         db.LoaiThanhToans.AddRange(new LoaiThanhToan { TenLoaiTT = "Tiền mặt" }, new LoaiThanhToan { TenLoaiTT = "Chuyển khoản" }, new LoaiThanhToan { TenLoaiTT = "Thẻ" });
     await db.SaveChangesAsync();
+    await DevelopmentDataSeeder.SeedAsync(db);
 }
 
 // Configure the HTTP request pipeline.

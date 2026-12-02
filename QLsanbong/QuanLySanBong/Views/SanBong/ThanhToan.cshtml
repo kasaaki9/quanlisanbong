@@ -1,6 +1,7 @@
-﻿@model QuanLySanBong.ViewModels.DatSanThanhToanViewModel
+@model QuanLySanBong.ViewModels.DatSanThanhToanViewModel
 @{
     ViewData["Title"] = "Thanh toán";
+    var viCulture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
 }
 <section class="checkout-page">
     <a class="court-back-link" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@Model.MaSan" asp-route-ngay="@Model.NgayDat.ToString("yyyy-MM-dd")"><i class="bi bi-arrow-left"></i> Quay lại chọn giờ</a>
@@ -29,8 +30,8 @@
                         <article class="booking-service-choice" data-service-row data-price="@service.DonGia.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                             <input type="hidden" name="DichVuOptions[@i].MaDichVu" value="@service.MaDichVu" />
                             <div class="booking-service-icon"><i class="bi bi-cup-straw"></i></div>
-                            <div class="booking-service-info"><strong>@service.TenDichVu</strong><span>@service.DonGia.ToString("N0") đ / @(service.DonViTinh ?? "đơn vị") · Còn @service.SoLuongTon</span></div>
-                            <label class="booking-service-quantity">Số lượng<input type="number" name="DichVuOptions[@i].SoLuongChon" value="@service.SoLuongChon" min="0" max="@service.SoLuongTon" step="1" inputmode="numeric" data-service-quantity /></label>
+                            <div class="booking-service-info"><strong>@service.TenDichVu</strong><span>@(service.DonGia.ToString("N0", viCulture)) đ / @(service.DonViTinh ?? "đơn vị") · Còn @service.SoLuongTon</span></div>
+                            <div class="booking-service-quantity"><span>Số lượng</span><div class="booking-quantity-control"><button type="button" data-quantity-decrease aria-label="Giảm số lượng" disabled="@(service.SoLuongChon <= 0)">−</button><input type="number" name="DichVuOptions[@i].SoLuongChon" value="@service.SoLuongChon" min="0" max="@service.SoLuongTon" step="1" inputmode="numeric" aria-label="Số lượng @service.TenDichVu" data-service-quantity /><button type="button" data-quantity-increase aria-label="Tăng số lượng" disabled="@(service.SoLuongChon >= service.SoLuongTon)">+</button></div></div>
                         </article>
                     }
                     </div>
@@ -44,9 +45,9 @@
                 <div class="summary-line"><span><i class="bi bi-calendar-event"></i> Ngày chơi</span><strong>@Model.NgayDat.ToString("dd/MM/yyyy")</strong></div>
                 <div class="summary-line"><span><i class="bi bi-clock"></i> Khung giờ</span><strong>@Model.GioBatDau.ToString(@"hh\:mm") – @Model.GioKetThuc.ToString(@"hh\:mm")</strong></div>
                 <div class="summary-line"><span><i class="bi bi-hourglass"></i> Thời lượng</span><strong>90 phút</strong></div>
-                <div class="summary-line"><span>Tiền sân</span><strong>@Model.TongTien.ToString("N0") đ</strong></div>
-                <div class="summary-line"><span>Dịch vụ</span><strong id="serviceTotal">@Model.TongTienDichVu.ToString("N0") đ</strong></div>
-                <div class="summary-total"><span>Dự kiến thanh toán sau trận</span><strong id="bookingTotal" data-court-total="@Model.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)">@Model.TongThanhToanDuKien.ToString("N0") đ</strong></div>
+                <div class="summary-line"><span>Tiền sân</span><strong>@(Model.TongTien.ToString("N0", viCulture)) đ</strong></div>
+                <div class="summary-line"><span>Dịch vụ</span><strong id="serviceTotal">@(Model.TongTienDichVu.ToString("N0", viCulture)) đ</strong></div>
+                <div class="summary-total"><span>Dự kiến thanh toán sau trận</span><strong id="bookingTotal" data-court-total="@Model.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)">@(Model.TongThanhToanDuKien.ToString("N0", viCulture)) đ</strong></div>
             </aside>
         </div>
     </form>
@@ -58,22 +59,53 @@
     const rows = [...document.querySelectorAll('[data-service-row]')];
     const serviceTotal = document.getElementById('serviceTotal');
     const bookingTotal = document.getElementById('bookingTotal');
-    const courtTotal = Number(bookingTotal?.dataset.courtTotal || 0);
+    if (!rows.length || !serviceTotal || !bookingTotal) return;
+
+    const courtTotal = Number(bookingTotal.dataset.courtTotal || 0);
     const format = value => new Intl.NumberFormat('vi-VN').format(value) + ' đ';
+
     const update = () => {
-        const services = rows.reduce((sum, row) => {
+        let services = 0;
+        rows.forEach(row => {
             const input = row.querySelector('[data-service-quantity]');
-            const quantity = Math.max(0, Number.parseInt(input.value || '0', 10) || 0);
+            if (!input) return;
+
+            const minimum = Number(input.min || 0);
             const maximum = Number(input.max || 0);
-            if (quantity > maximum) input.value = maximum;
-            return sum + Number(row.dataset.price || 0) * Math.min(quantity, maximum);
-        }, 0);
+            const parsed = Number.parseInt(input.value, 10);
+            const quantity = Number.isFinite(parsed)
+                ? Math.min(maximum, Math.max(minimum, parsed))
+                : minimum;
+
+            input.value = String(quantity);
+            const minus = row.querySelector('[data-quantity-decrease]');
+            const plus = row.querySelector('[data-quantity-increase]');
+            if (minus) minus.disabled = quantity <= minimum;
+            if (plus) plus.disabled = quantity >= maximum;
+
+            services += Number(row.dataset.price || 0) * quantity;
+        });
+
         serviceTotal.textContent = format(services);
         bookingTotal.textContent = format(courtTotal + services);
     };
-    rows.forEach(row => row.querySelector('[data-service-quantity]').addEventListener('input', update));
+
+    rows.forEach(row => {
+        const input = row.querySelector('[data-service-quantity]');
+        if (!input) return;
+
+        input.addEventListener('input', update);
+        row.querySelector('[data-quantity-decrease]')?.addEventListener('click', () => {
+            input.value = String(Math.max(Number(input.min || 0), Number(input.value || 0) - 1));
+            update();
+        });
+        row.querySelector('[data-quantity-increase]')?.addEventListener('click', () => {
+            input.value = String(Math.min(Number(input.max || 0), Number(input.value || 0) + 1));
+            update();
+        });
+    });
+
     update();
 })();
 </script>
 }
-
