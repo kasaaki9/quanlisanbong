@@ -1,4 +1,4 @@
-﻿@model QuanLySanBong.ViewModels.SanBongListViewModel
+@model QuanLySanBong.ViewModels.SanBongListViewModel
 @{
     ViewData["Title"] = Model.SoNguoi.HasValue ? $"Sân {Model.SoNguoi} người" : "Danh sách sân";
 }
@@ -25,11 +25,13 @@
         <button class="button button-small location-button" type="button" id="useMyLocation"><i class="bi bi-crosshair"></i> Dùng vị trí của tôi</button>
         <span class="location-status" id="locationStatus" role="status"></span>
     </form>
-    @if (Model.ViDoNguoiDung.HasValue && !Model.SanBongs.Any(san => san.KhoangCachKm.HasValue))
-    { <p class="location-hint">Đã lấy vị trí của bạn. Các sân chưa có tọa độ nên chưa thể sắp xếp theo khoảng cách.</p> }
+    @if (Model.ViDoNguoiDung.HasValue)
+    {
+        <p class="location-hint">Đang hiển thị sân trong bán kính @Model.BanKinhGanKm.ToString("0") km. Sân xa hơn hoặc chưa có tọa độ được ẩn. <a asp-controller="SanBong" asp-action="Index" asp-route-soNguoi="@Model.SoNguoi" asp-route-diaDiem="@Model.DiaDiem">Bỏ lọc vị trí</a></p>
+    }
     @if (Model.SanBongs.Count == 0)
     {
-        <div class="court-empty"><i class="bi bi-dribbble"></i><h2>Chưa có sân phù hợp</h2><p>Hiện chưa có sân hoạt động trong danh mục này.</p><a class="button button-primary" asp-controller="Home" asp-action="Index">Quay lại trang chủ</a></div>
+        <div class="court-empty"><i class="bi bi-dribbble"></i><h2>@(Model.ViDoNguoiDung.HasValue ? "Chưa có sân gần bạn" : "Chưa có sân phù hợp")</h2><p>@(Model.ViDoNguoiDung.HasValue ? $"Không có sân trong bán kính {Model.BanKinhGanKm:0} km. Sân xa hơn hoặc thiếu tọa độ được ẩn." : "Hiện chưa có sân hoạt động trong danh mục này.")</p>@if (Model.ViDoNguoiDung.HasValue) { <a class="button button-primary" asp-controller="SanBong" asp-action="Index" asp-route-soNguoi="@Model.SoNguoi" asp-route-diaDiem="@Model.DiaDiem">Xem tất cả sân</a> } else { <a class="button button-primary" asp-controller="Home" asp-action="Index">Quay lại trang chủ</a> }</div>
     }
     else
     {

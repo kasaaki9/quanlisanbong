@@ -10,6 +10,8 @@
     var canStaffOperate = isStaff && ViewBag.StaffOperationsEnabled is bool staffOperationsEnabled && staffOperationsEnabled;
     var staffBookingActions = canStaffOperate && Model.Id == "phieu-dat-san";
     var staffInvoiceActions = canStaffOperate && Model.Id == "hoa-don";
+    var managerInvoiceActions = !isStaff && Model.Id == "hoa-don";
+    var invoicePaymentActions = staffInvoiceActions || managerInvoiceActions;
     var showRowActions = true;
 }
 <section class="module-page">
@@ -24,10 +26,12 @@
             {
                 var canToggleStatus = Model.Id is "nguoi-dung" or "khach-hang" or "nhan-vien";
                 var currentStatus = row.Values.LastOrDefault();
+                var isProtectedAdminAccount = Model.Id == "nguoi-dung" &&
+                    string.Equals(row.Values.ElementAtOrDefault(0), "admin", StringComparison.OrdinalIgnoreCase);
                 var canEditRow = canEdit && (Model.Id != "phieu-dat-san" || currentStatus == "Chờ xác nhận");
                 var invoiceStatus = Model.Id == "phieu-dat-san" ? row.Values.ElementAtOrDefault(Model.Headers.Count - 2) : null;
                 var invoiceBookingStatus = Model.Id == "hoa-don" ? row.Values.ElementAtOrDefault(Model.Headers.Count - 2) : null;
-                var requestedPaymentMethod = Model.Id == "hoa-don" ? row.Values.ElementAtOrDefault(Model.Headers.Count - 3) : null;
+                var requestedPaymentMethod = Model.Id == "hoa-don" ? row.Values.ElementAtOrDefault(Model.Headers.Count - 4) : null;
                 var isLocked = Model.Id switch
                 {
                     "nguoi-dung" => currentStatus == "Đã khóa",
@@ -84,20 +88,26 @@
                                     <button class="module-action-invoice" type="submit" title="Hoàn tất trận đấu"><i class="bi bi-check2-all"></i><span>Hoàn tất</span></button>
                                 </form>
                             }
-                            @if (staffInvoiceActions && currentStatus == "Chưa thanh toán" && invoiceBookingStatus == "Đã hoàn thành")
+                            @if (invoicePaymentActions && currentStatus == "Chưa thanh toán" && (invoiceBookingStatus == "Đã xác nhận" || invoiceBookingStatus == "Đã hoàn thành"))
                             {
-                                <form class="module-payment-form" asp-controller="NhanVien" asp-action="MarkInvoicePaid" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Xác nhận khách đã thanh toán hóa đơn này?')">
-                                    @Html.AntiForgeryToken()
-                                    <select name="paymentMethod" aria-label="Phương thức thanh toán">
-                                        <option value="Tiền mặt" selected="@(requestedPaymentMethod == "Tiền mặt" ? "selected" : null)">Tiền mặt</option>
-                                        <option value="Chuyển khoản" selected="@(requestedPaymentMethod == "Chuyển khoản" ? "selected" : null)">Chuyển khoản</option>
-                                        <option value="Thẻ" selected="@(requestedPaymentMethod == "Thẻ" ? "selected" : null)">Thẻ</option>
-                                        <option value="Ví điện tử" selected="@(requestedPaymentMethod == "Ví điện tử" ? "selected" : null)">Ví điện tử</option>
-                                    </select>
-                                    <button class="module-action-confirm" type="submit" title="Ghi nhận thanh toán"><i class="bi bi-check2-circle"></i><span>Đã thu</span></button>
-                                </form>
+                                if (requestedPaymentMethod == "Tiền mặt")
+                                {
+                                    <form class="module-payment-form" asp-controller="Admin" asp-action="MarkInvoicePaid" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Xác nhận đã thu tiền mặt cho hóa đơn này?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="paymentMethod" value="Tiền mặt" />
+                                        <button class="module-action-confirm" type="submit" title="Nhân viên đã thu tiền mặt"><i class="bi bi-check2-circle"></i><span>Đã thu tiền mặt</span></button>
+                                    </form>
+                                }
+                                else if (requestedPaymentMethod == "Chuyển khoản")
+                                {
+                                    <span class="profile-payment-pending"><i class="bi bi-hourglass-split"></i> Chờ SePay xác nhận</span>
+                                }
+                                else
+                                {
+                                    <span class="profile-payment-pending">Chờ khách chọn phương thức</span>
+                                }
                             }
-                            @if (canManage)
+                            @if (canManage && !isProtectedAdminAccount)
                             {
                                 @if (canToggleStatus)
                                 {

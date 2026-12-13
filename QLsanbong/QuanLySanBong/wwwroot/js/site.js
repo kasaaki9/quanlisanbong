@@ -82,8 +82,8 @@
             const data = await response.json();
             typing.remove();
             let reply = response.status === 429 ? 'Bạn gửi hơi nhanh rồi. Chờ một chút rồi thử lại nhé.' : (data.reply || 'Mình chưa trả lời được câu này. Bạn gọi 0909 123 456 để gặp nhân viên nhé.');
-            if (data.mode === 'faq-ollama-unavailable') reply += '\n\n⚠️ Ollama chưa chạy. Hãy mở ứng dụng Ollama trên máy rồi gửi lại câu hỏi.';
-            else if (data.mode === 'faq-model-missing') reply += '\n\n⚠️ Chưa tải model AI. Mở Terminal và chạy: & "$env:LOCALAPPDATA\\Programs\\Ollama\\ollama.exe" pull gemma3:4b';
+            if (data.mode === 'faq-ollama-unavailable') reply += '\n\n⚠️ Ollama trên ổ D đang khởi động. Đợi một chút rồi gửi lại câu hỏi nhé.';
+            else if (data.mode === 'faq-model-missing') reply += '\n\n⚠️ Chưa tìm thấy model AI trong thư mục Ollama trên ổ D. Ứng dụng đang kiểm tra lại cấu hình.';
             else if (data.mode === 'faq-ollama-timeout') reply += '\n\n⚠️ Ollama phản hồi quá lâu. Chờ model tải xong rồi thử lại nhé.';
             else if (data.mode === 'faq-ollama-error') reply += '\n\n⚠️ Ollama gặp lỗi. Kiểm tra ứng dụng Ollama và thử lại.';
             addSupportMessage(reply, 'assistant');

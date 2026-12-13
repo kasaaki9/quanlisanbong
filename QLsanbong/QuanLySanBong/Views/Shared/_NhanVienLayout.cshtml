@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/attendance-rollcall.css" asp-append-version="true" />
     <script>try{document.documentElement.dataset.adminTheme=localStorage.getItem('sanphui-admin-theme')||'dark'}catch(e){}</script>
 </head>
 <body class="admin-body staff-body">
@@ -33,6 +33,7 @@
             <a class="admin-nav-link @(active == "chi-tiet-hoa-don" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="chi-tiet-hoa-don"><i class="bi bi-file-earmark-text-fill"></i><span>Chi tiết hóa đơn</span><em>@ViewBag.InvoiceDetailCount</em></a>
             <div class="nav-group-label">NHÂN SỰ</div>
             <a class="admin-nav-link @(active == "lich-lam" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="lich-lam"><i class="bi bi-calendar-week-fill"></i><span>Lịch làm</span><em>@ViewBag.ScheduleCount</em></a>
+            <a class="admin-nav-link @(active == "cham-cong" ? "active" : "")" asp-controller="ChamCong" asp-action="Index"><i class="bi bi-clock-fill"></i><span>Chấm công</span></a>
             <div class="nav-group-label">KHÁC</div>
             <a class="admin-nav-link @(active == "danh-gia" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="danh-gia"><i class="bi bi-star-fill"></i><span>Đánh giá</span><em>@ViewBag.ReviewCount</em></a>
             <a class="admin-nav-link @(active == "thong-bao" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="thong-bao"><i class="bi bi-bell-fill"></i><span>Thông báo</span><em>@ViewBag.NotificationCount</em></a>

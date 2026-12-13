@@ -1,4 +1,4 @@
-﻿namespace QuanLySanBong.ViewModels;
+namespace QuanLySanBong.ViewModels;
 
 public class SanBongListViewModel
 {
@@ -7,6 +7,7 @@ public class SanBongListViewModel
     public List<string> DiaDiemOptions { get; set; } = new();
     public double? ViDoNguoiDung { get; set; }
     public double? KinhDoNguoiDung { get; set; }
+    public double BanKinhGanKm { get; set; } = 15;
     public List<SanBongCardViewModel> SanBongs { get; set; } = new();
 }
 
@@ -35,6 +36,7 @@ public class SanBongDetailViewModel
     public double? KinhDo { get; set; }
     public string HinhAnh { get; set; } = string.Empty;
     public DateTime NgayChoi { get; set; }
+    public int ThoiLuongPhut { get; set; } = 60;
     public decimal? GiaTu { get; set; }
     public double DiemTrungBinh { get; set; }
     public int SoDanhGia { get; set; }
@@ -74,6 +76,7 @@ public class DatSanThanhToanViewModel
     public DateTime NgayDat { get; set; }
     public TimeSpan GioBatDau { get; set; }
     public TimeSpan GioKetThuc { get; set; }
+    public int ThoiLuongPhut => (int)(GioKetThuc - GioBatDau).TotalMinutes;
     public decimal GiaMoiGio { get; set; }
     public decimal TongTien { get; set; }
     public string PhuongThuc { get; set; } = "Tiền mặt";
@@ -119,5 +122,11 @@ public class ThanhToanHoaDonViewModel
     public decimal TongTienDichVu { get; set; }
     public decimal TongCong { get; set; }
     public string? PhuongThucDaChon { get; set; }
+    public string? SePayTransferCode { get; set; }
+    public string? SePayQrImageUrl { get; set; }
+    public string SePayBankName { get; set; } = string.Empty;
+    public string SePayAccountNumber { get; set; } = string.Empty;
+    public string SePayAccountHolder { get; set; } = string.Empty;
+    public bool SePayReady { get; set; }
     public List<ProfileBookingServiceViewModel> DichVu { get; set; } = new();
 }

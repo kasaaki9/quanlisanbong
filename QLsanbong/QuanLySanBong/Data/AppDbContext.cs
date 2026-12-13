@@ -27,6 +27,7 @@
         public DbSet<NhanVien> NhanViens => Set<NhanVien>();
         public DbSet<CaLamViec> CaLamViecs => Set<CaLamViec>();
         public DbSet<LichLam> LichLams => Set<LichLam>();
+        public DbSet<ChamCong> ChamCongs => Set<ChamCong>();
         public DbSet<DanhGia> DanhGias => Set<DanhGia>();
         public DbSet<HoTro> HoTros => Set<HoTro>();
 
@@ -213,11 +214,60 @@
                 .HasForeignKey(x => x.MaCa)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<ChamCong>()
+                .HasOne(x => x.LichLam)
+                .WithOne(x => x.ChamCong)
+                .HasForeignKey<ChamCong>(x => x.MaLich)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ChamCong>()
+                .HasOne(x => x.NguoiDuyetTangCa)
+                .WithMany()
+                .HasForeignKey(x => x.MaNguoiDuyetTangCa)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ChamCong>()
+                .HasOne(x => x.NguoiDiemDanh)
+                .WithMany()
+                .HasForeignKey(x => x.MaNguoiDiemDanh)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ChamCong>()
+                .HasOne(x => x.NguoiChinhSua)
+                .WithMany()
+                .HasForeignKey(x => x.MaNguoiChinhSua)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ChamCong>()
+                .HasIndex(x => x.MaLich)
+                .IsUnique();
+
+            modelBuilder.Entity<ChamCong>()
+                .ToTable(table => table.HasCheckConstraint("CK_ChamCongs_RollCallAbsence", "[DiemDanhVang] = 0 OR ([GioVao] IS NULL AND [DiemDanhLuc] IS NOT NULL AND [MaNguoiDiemDanh] IS NOT NULL)"));
+
+            modelBuilder.Entity<ChamCong>()
+                .ToTable(table => table.HasCheckConstraint("CK_ChamCongs_ClockOrder", "[GioVao] IS NULL OR [GioRa] IS NULL OR [GioRa] >= [GioVao]"));
+
+            modelBuilder.Entity<ChamCong>()
+                .ToTable(table => table.HasCheckConstraint("CK_ChamCongs_OvertimeMinutes", "[PhutTangCaYeuCau] >= 0 AND ([PhutTangCaDuyet] IS NULL OR ([PhutTangCaDuyet] >= 0 AND [PhutTangCaDuyet] <= [PhutTangCaYeuCau]))"));
+
             modelBuilder.Entity<BangGia>().Property(x => x.GiaTien).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<PhieuDatSan>().Property(x => x.TongTienSan).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<HoaDon>().Property(x => x.TongTienSan).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<HoaDon>().Property(x => x.TongTienDichVu).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<HoaDon>().Property(x => x.TongCong).HasColumnType("decimal(18,2)");
+            modelBuilder.Entity<HoaDon>()
+                .HasIndex(x => x.PayOSOrderCode)
+                .IsUnique()
+                .HasFilter("[PayOSOrderCode] IS NOT NULL");
+            modelBuilder.Entity<HoaDon>()
+                .HasIndex(x => x.SePayTransferCode)
+                .IsUnique()
+                .HasFilter("[SePayTransferCode] IS NOT NULL");
+            modelBuilder.Entity<HoaDon>()
+                .HasIndex(x => x.SePayTransactionId)
+                .IsUnique()
+                .HasFilter("[SePayTransactionId] IS NOT NULL");
             modelBuilder.Entity<ChiTietHoaDon>().Property(x => x.DonGia).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<ChiTietHoaDon>().Property(x => x.ThanhTien).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<PhieuDatSanDichVu>().Property(x => x.DonGia).HasColumnType("decimal(18,2)");
@@ -225,6 +275,7 @@
 
             modelBuilder.Entity<PhieuDatSan>().Property(x => x.NgayDat).HasColumnType("date");
             modelBuilder.Entity<LichLam>().Property(x => x.NgayLam).HasColumnType("date");
+            modelBuilder.Entity<ChamCong>().Property(x => x.NgayLamDuKien).HasColumnType("date");
 
             modelBuilder.Entity<PhieuDatSan>().Property(x => x.GioBatDau).HasColumnType("time");
             modelBuilder.Entity<PhieuDatSan>().Property(x => x.GioKetThuc).HasColumnType("time");

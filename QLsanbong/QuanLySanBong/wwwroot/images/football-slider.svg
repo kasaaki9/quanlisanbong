@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="rim" cx="30%" cy="22%" r="82%">
+      <stop stop-color="#1c5038"/>
+      <stop offset="1" stop-color="#061c12"/>
+    </radialGradient>
+    <radialGradient id="leather" cx="30%" cy="20%" r="82%">
+      <stop stop-color="#fff"/>
+      <stop offset=".72" stop-color="#f4f8f3"/>
+      <stop offset="1" stop-color="#d4dfd5"/>
+    </radialGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#e3ebe3"/>
+    </linearGradient>
+    <radialGradient id="center" cx="28%" cy="20%" r="90%">
+      <stop stop-color="#1b4932"/>
+      <stop offset="1" stop-color="#082217"/>
+    </radialGradient>
+    <clipPath id="ball-face"><circle cx="32" cy="32" r="22.2"/></clipPath>
+  </defs>
+  <circle cx="32" cy="34" r="29" fill="#03130c" opacity=".3"/>
+  <circle cx="32" cy="32" r="29" fill="url(#rim)"/>
+  <circle cx="32" cy="32" r="26" fill="#f8fbf7" stroke="#dfe8df" stroke-width=".8"/>
+  <circle cx="32" cy="32" r="23.2" fill="url(#leather)" stroke="#102c1d" stroke-width="1.5"/>
+  <g clip-path="url(#ball-face)" stroke="#0b281a" stroke-width="1.35" stroke-linejoin="round">
+    <path d="M32 24 38.9 29 53 25 Q49 14 32 9Z" fill="url(#panel)"/>
+    <path d="M38.9 29 36 37 45 50 Q58 40 53 25Z" fill="url(#leather)"/>
+    <path d="M36 37 28 37 19 50 Q32 57 45 50Z" fill="url(#panel)"/>
+    <path d="M28 37 25.1 29 11 25 Q6 40 19 50Z" fill="url(#leather)"/>
+    <path d="M25.1 29 32 24 32 9 Q15 14 11 25Z" fill="url(#panel)"/>
+    <path d="M32 24 38.9 29 36 37 28 37 25.1 29Z" fill="url(#center)" stroke="#092116" stroke-width="1.6"/>
+    <ellipse cx="21" cy="16" rx="8" ry="3.1" fill="#fff" stroke="none" opacity=".55" transform="rotate(-29 21 16)"/>
+  </g>
+  <circle cx="32" cy="32" r="22.2" fill="none" stroke="#fff" stroke-width=".55" opacity=".8"/>
+</svg>

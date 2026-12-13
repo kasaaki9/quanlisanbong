@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/admin-readable.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/admin-readable.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/attendance-rollcall.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/admin-ai.css" asp-append-version="true" />
     <script>try{document.documentElement.dataset.adminTheme=localStorage.getItem('sanphui-admin-theme')||'dark'}catch(e){}</script>
 </head>
 <body class="admin-body">
@@ -19,6 +19,10 @@
         <div class="sidebar-caption">MENU CHÍNH</div>
         <nav class="admin-nav">
             <a class="admin-nav-link @(ViewBag.ActiveModule == "dashboard" ? "active" : "")" asp-controller="Admin" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i><span>Tổng quan</span></a>
+            @if (User.IsInRole("Admin") || User.IsInRole("Super Admin") || User.IsInRole("Quản trị viên") || User.IsInRole("Quản lý sân"))
+            {
+                <a class="admin-nav-link @(ViewBag.ActiveModule == "ai" ? "active" : "")" asp-controller="AdminAI" asp-action="Index"><i class="bi bi-stars"></i><span>AI &amp; tự động hóa</span></a>
+            }
             <div class="nav-group-label">SÂN BÓNG</div>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "loai-san" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="loai-san"><i class="bi bi-diagram-3"></i><span>Loại sân</span><em>@ViewBag.FieldTypeCount</em></a>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "san-bong" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="san-bong"><i class="bi bi-dribbble"></i><span>Sân bóng</span><em>@ViewBag.FieldCount</em></a>
@@ -36,6 +40,7 @@
             <a class="admin-nav-link @(ViewBag.ActiveModule == "nhan-vien" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="nhan-vien"><i class="bi bi-person-workspace"></i><span>Nhân viên</span><em>@ViewBag.EmployeeCount</em></a>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "ca-lam-viec" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="ca-lam-viec"><i class="bi bi-clock-history"></i><span>Ca làm việc</span></a>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "lich-lam" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="lich-lam"><i class="bi bi-calendar-week"></i><span>Lịch làm</span><em>@ViewBag.ScheduleCount</em></a>
+            <a class="admin-nav-link @(ViewBag.ActiveModule == "cham-cong" ? "active" : "")" asp-controller="ChamCong" asp-action="Index"><i class="bi bi-clock"></i><span>Chấm công</span></a>
             <div class="nav-group-label">KHÁC</div>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "danh-gia" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="danh-gia"><i class="bi bi-star"></i><span>Đánh giá</span><em>@ViewBag.ReviewCount</em></a>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "thong-bao" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="thong-bao"><i class="bi bi-megaphone"></i><span>Thông báo</span><em>@ViewBag.NotificationCount</em></a>

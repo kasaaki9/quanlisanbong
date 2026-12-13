@@ -7,3 +7,15 @@
 .booking-quantity-control button:disabled{opacity:.42;cursor:not-allowed}
 .booking-service-quantity .booking-quantity-control input{width:54px;min-height:36px;padding:5px;text-align:center;appearance:textfield}
 .booking-service-quantity .booking-quantity-control input::-webkit-inner-spin-button,.booking-service-quantity .booking-quantity-control input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.sepay-payment-details{display:grid;justify-items:center;gap:18px;margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.sepay-payment-qr{display:block;width:min(100%,280px);aspect-ratio:1;object-fit:contain;padding:8px;border-radius:12px;background:#fff}
+.sepay-payment-bank{width:100%;display:grid;grid-template-columns:minmax(120px,.7fr) minmax(0,1.3fr);gap:9px 14px;font-size:10px}
+.sepay-payment-bank span{color:var(--muted)}
+.sepay-payment-bank strong{overflow-wrap:anywhere;text-align:right}
+.sepay-transfer-code{color:var(--green);font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.sepay-live-status{display:flex;align-items:center;gap:9px;margin:13px 0;color:#eacb73;font-size:10px;font-weight:700}
+.sepay-live-status i{font-size:15px}
+.sepay-live-status.is-paid{color:var(--green)}
+.payment-method-feedback{min-height:1.2em;margin:8px 0 0;color:var(--muted);font-size:10px}
+.checkout-submit:disabled{opacity:.72;cursor:wait}
+@media(max-width:420px){.sepay-payment-details{padding:12px}.sepay-payment-bank{grid-template-columns:1fr;gap:4px}.sepay-payment-bank strong{text-align:left;margin-bottom:7px}}

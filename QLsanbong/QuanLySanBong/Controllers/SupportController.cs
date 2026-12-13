@@ -124,7 +124,7 @@ public class SupportController : Controller
         if (question.Contains("giá") || question.Contains("bao nhiêu") || question.Contains("chi phí"))
             return "Thông tin sân và giá hiện có:\n" + context + "\nBạn mở mục Đặt sân để chọn ngày và giờ phù hợp nhé.";
         if (question.Contains("đặt") || question.Contains("booking") || question.Contains("thanh toán"))
-            return "Bạn vào mục Đặt sân, chọn sân và ngày chơi, xem các khung giờ còn trống rồi bấm Đặt để sang bước thanh toán. Đặt sân chỉ được xác nhận sau khi hoàn tất quy trình trên trang.";
+            return "Bạn vào mục Đặt sân, chọn sân, ngày chơi và khung giờ còn trống rồi gửi phiếu. Hệ thống sẽ tự kiểm tra và xác nhận nếu lịch chưa hết giờ, không trùng; bạn xem trạng thái trong tài khoản nhé.";
         if (question.Contains("địa điểm") || question.Contains("địa chỉ") || question.Contains("khu vực"))
             return "Bạn vào trang Đặt sân và chọn tỉnh/thành ở bộ lọc địa điểm. Danh sách sẽ lọc theo thông tin vị trí mà sân đã cập nhật.";
         if (question.Contains("đánh giá") || question.Contains("bình luận"))

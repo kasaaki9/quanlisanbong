@@ -11,7 +11,11 @@ namespace QuanLySanBong.Controllers;
 
 public class SanBongController : Controller
 {
-    private static readonly TimeSpan ThoiLuongMotTran = TimeSpan.FromMinutes(90);
+    private const int ThoiLuongToiThieuPhut = 45;
+    private const int ThoiLuongToiDaPhut = 90;
+    private const int BuocThoiLuongPhut = 5;
+    private const int BuocKhungGioPhut = 30;
+    private const double BanKinhTimSanGanKm = 15;
     private static readonly List<string> TinhThanhOptions = TinhThanhVietNam.DanhSach;
     private readonly AppDbContext _db;
 
@@ -40,6 +44,7 @@ public class SanBongController : Controller
             DiaDiemOptions = TinhThanhOptions,
             ViDoNguoiDung = hasUserLocation ? viDo : null,
             KinhDoNguoiDung = hasUserLocation ? kinhDo : null,
+            BanKinhGanKm = BanKinhTimSanGanKm,
             SanBongs = fields.Select(s => new SanBongCardViewModel
             {
                 MaSan = s.MaSan,
@@ -55,11 +60,18 @@ public class SanBongController : Controller
                     : null
             }).OrderBy(card => card.KhoangCachKm ?? double.MaxValue).ToList()
         };
+        if (hasUserLocation)
+        {
+            model.SanBongs = model.SanBongs
+                .Where(court => court.KhoangCachKm.HasValue && court.KhoangCachKm.Value <= BanKinhTimSanGanKm)
+                .OrderBy(court => court.KhoangCachKm)
+                .ToList();
+        }
         return View(model);
     }
 
     [HttpGet]
-    public async Task<IActionResult> ChiTiet(int id, DateTime? ngay)
+    public async Task<IActionResult> ChiTiet(int id, DateTime? ngay, int thoiLuongPhut = 60)
     {
         var field = await _db.SanBongs.AsNoTracking().Include(s => s.LoaiSan)
             .FirstOrDefaultAsync(s => s.MaSan == id && s.TrangThai == "Hoạt động");
@@ -67,6 +79,8 @@ public class SanBongController : Controller
 
         var selectedDate = ngay?.Date ?? DateTime.Today;
         if (selectedDate < DateTime.Today) selectedDate = DateTime.Today;
+        if (!LaThoiLuongHopLe(thoiLuongPhut)) thoiLuongPhut = 60;
+        var duration = TimeSpan.FromMinutes(thoiLuongPhut);
         var prices = await _db.BangGias.AsNoTracking().Where(g => g.MaSan == id).ToListAsync();
         var dayType = selectedDate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "Cuối tuần" : "Ngày thường";
         var dayPrices = prices.Where(p => string.IsNullOrWhiteSpace(p.LoaiNgay) || p.LoaiNgay == "Tất cả" || p.LoaiNgay == dayType).ToList();
@@ -75,22 +89,37 @@ public class SanBongController : Controller
             .Select(p => new { p.GioBatDau, p.GioKetThuc, p.TrangThai })
             .ToListAsync();
 
-        var slots = new List<SanBongSlotViewModel>();
-        foreach (var price in dayPrices.OrderBy(p => p.GioBatDau))
-        {
-            for (var start = price.GioBatDau; start + ThoiLuongMotTran <= price.GioKetThuc; start += ThoiLuongMotTran)
+        var possibleStarts = dayPrices
+            .Where(price => price.GioKetThuc > price.GioBatDau)
+            .SelectMany(price =>
             {
-                var end = start + ThoiLuongMotTran;
-                var isBooked = reservations.Any(r => !LaPhieuDaHuy(r.TrangThai) && start < r.GioKetThuc && end > r.GioBatDau);
-                slots.Add(new SanBongSlotViewModel
-                {
-                    BatDau = start,
-                    KetThuc = end,
-                    GiaMoiGio = price.GiaTien,
-                    TongTien = decimal.Round(price.GiaTien * (decimal)ThoiLuongMotTran.TotalHours, 0),
-                    ConTrong = !isBooked
-                });
-            }
+                var count = (int)((price.GioKetThuc - price.GioBatDau).TotalMinutes / BuocKhungGioPhut);
+                return Enumerable.Range(0, count)
+                    .Select(index => price.GioBatDau.Add(TimeSpan.FromMinutes(index * BuocKhungGioPhut)));
+            })
+            .Distinct()
+            .OrderBy(start => start)
+            .ToList();
+        var slots = new List<SanBongSlotViewModel>();
+        foreach (var start in possibleStarts)
+        {
+            var end = start + duration;
+            var price = dayPrices
+                .Where(candidate => candidate.GioBatDau <= start && candidate.GioKetThuc >= end)
+                .OrderByDescending(candidate => candidate.LoaiNgay == dayType)
+                .ThenByDescending(candidate => candidate.GioBatDau)
+                .FirstOrDefault();
+            if (price == null) continue;
+
+            var isBooked = reservations.Any(r => !LaPhieuDaHuy(r.TrangThai) && start < r.GioKetThuc && end > r.GioBatDau);
+            slots.Add(new SanBongSlotViewModel
+            {
+                BatDau = start,
+                KetThuc = end,
+                GiaMoiGio = price.GiaTien,
+                TongTien = decimal.Round(price.GiaTien * (decimal)duration.TotalHours, 0),
+                ConTrong = !isBooked
+            });
         }
 
         var reviewQuery = _db.DanhGias.AsNoTracking().Where(r => r.MaSan == id);
@@ -104,6 +133,13 @@ public class SanBongController : Controller
                 NgayDanhGia = r.NgayDanhGia
             }).ToListAsync();
 
+        const string sampleMarker = "[Dữ liệu mẫu]";
+        foreach (var review in reviews)
+        {
+            if (review.NoiDung.StartsWith(sampleMarker, StringComparison.OrdinalIgnoreCase))
+                review.NoiDung = review.NoiDung[sampleMarker.Length..].TrimStart();
+        }
+
         var model = new SanBongDetailViewModel
         {
             MaSan = field.MaSan,
@@ -116,6 +152,7 @@ public class SanBongController : Controller
             KinhDo = field.KinhDo,
             HinhAnh = !string.IsNullOrWhiteSpace(field.HinhAnh) ? field.HinhAnh : AnhMacDinh(field.LoaiSan?.SoLuongToiDa ?? 0),
             NgayChoi = selectedDate,
+            ThoiLuongPhut = thoiLuongPhut,
             GiaTu = dayPrices.Select(p => (decimal?)p.GiaTien).Min(),
             DiemTrungBinh = reviewStats ?? 0,
             SoDanhGia = await reviewQuery.CountAsync(),
@@ -131,7 +168,17 @@ public class SanBongController : Controller
     public async Task<IActionResult> ThanhToan(int maSan, DateTime ngayDat, TimeSpan gioBatDau, TimeSpan gioKetThuc)
     {
         var model = await TaoThongTinThanhToanAsync(maSan, ngayDat, gioBatDau, gioKetThuc);
-        if (model == null) return RedirectToAction(nameof(ChiTiet), new { id = maSan, ngay = ngayDat.ToString("yyyy-MM-dd") });
+        if (model == null)
+        {
+            TempData["BookingSelectionError"] = "Khung giờ vừa chọn không còn hợp lệ hoặc đã có người đặt. Hãy chọn lại khung giờ.";
+            var duration = (int)(gioKetThuc - gioBatDau).TotalMinutes;
+            return RedirectToAction(nameof(ChiTiet), new
+            {
+                id = maSan,
+                ngay = ngayDat.ToString("yyyy-MM-dd"),
+                thoiLuongPhut = LaThoiLuongHopLe(duration) ? duration : 60
+            });
+        }
         return View(model);
     }
 
@@ -248,10 +295,17 @@ public class SanBongController : Controller
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Challenge();
         var user = await _db.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(u => u.MaNguoiDung == userId);
         if (user == null) return Challenge();
-        var customer = await TimKhachHangAsync(user);
-        if (customer == null) return NotFound();
-        var booking = await _db.PhieuDatSans.AsNoTracking().Include(p => p.SanBong).Include(p => p.DichVuDatSans)
-            .FirstOrDefaultAsync(p => p.MaPhieu == id && p.MaKhachHang == customer.MaKhachHang);
+        var bookingQuery = _db.PhieuDatSans.AsNoTracking()
+            .Include(p => p.SanBong)
+            .Include(p => p.DichVuDatSans)
+            .Where(p => p.MaPhieu == id);
+        var booking = await bookingQuery.FirstOrDefaultAsync(p => p.MaNguoiDungDat == userId);
+        if (booking == null)
+        {
+            var customer = await TimKhachHangAsync(user);
+            if (customer != null)
+                booking = await bookingQuery.FirstOrDefaultAsync(p => p.MaKhachHang == customer.MaKhachHang);
+        }
         if (booking == null) return NotFound();
         return View(new DatSanHoanTatViewModel
         {
@@ -293,7 +347,12 @@ public class SanBongController : Controller
     {
         var field = await _db.SanBongs.AsNoTracking().Include(s => s.LoaiSan)
             .FirstOrDefaultAsync(s => s.MaSan == maSan && s.TrangThai == "Hoạt động");
-        if (field == null || ngayDat.Date < DateTime.Today || end <= start || end - start != ThoiLuongMotTran) return null;
+        var duration = end - start;
+        if (field == null || ngayDat.Date < DateTime.Today || end <= start ||
+            duration.TotalMinutes != Math.Truncate(duration.TotalMinutes) ||
+            !LaThoiLuongHopLe((int)duration.TotalMinutes) ||
+            start.Ticks % TimeSpan.FromMinutes(BuocKhungGioPhut).Ticks != 0 ||
+            (ngayDat.Date == DateTime.Today && ngayDat.Date.Add(start) <= DateTime.Now)) return null;
         var dayType = ngayDat.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "Cuối tuần" : "Ngày thường";
         var rates = await _db.BangGias.AsNoTracking().Where(p => p.MaSan == maSan).ToListAsync();
         var rate = rates.Where(p => p.GioBatDau <= start && p.GioKetThuc >= end &&
@@ -313,7 +372,7 @@ public class SanBongController : Controller
                 DonGia = x.DonGia,
                 SoLuongTon = x.SoLuongTon
             }).ToListAsync();
-        var durationHours = (decimal)(end - start).TotalHours;
+        var durationHours = (decimal)duration.TotalHours;
         return new DatSanThanhToanViewModel
         {
             MaSan = field.MaSan,
@@ -338,6 +397,9 @@ public class SanBongController : Controller
     }
 
     private static bool LaPhieuDaHuy(string status) => status.Contains("hủy", StringComparison.OrdinalIgnoreCase) || status.Contains("cancel", StringComparison.OrdinalIgnoreCase);
+
+    private static bool LaThoiLuongHopLe(int minutes) =>
+        minutes >= ThoiLuongToiThieuPhut && minutes <= ThoiLuongToiDaPhut && minutes % BuocThoiLuongPhut == 0;
 
     private static string AnhMacDinh(int soNguoi) => soNguoi switch
     {

@@ -12,4 +12,5 @@ public class LichLam
 
     public NhanVien? NhanVien { get; set; }
     public CaLamViec? CaLamViec { get; set; }
+    public ChamCong? ChamCong { get; set; }
 }

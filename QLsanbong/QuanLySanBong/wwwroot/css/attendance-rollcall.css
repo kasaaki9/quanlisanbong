@@ -1,0 +1,9 @@
+.attendance-rollcall{position:relative}
+.attendance-rollcall summary{padding:8px 9px;border:1px solid rgba(166,237,131,.35);border-radius:7px;background:rgba(166,237,131,.08);color:var(--admin-green);font-size:9px;font-weight:700;cursor:pointer;list-style:none;white-space:nowrap}
+.attendance-rollcall summary::-webkit-details-marker{display:none}
+.attendance-rollcall[open] form{position:absolute;right:0;z-index:10;display:flex;flex-direction:column;gap:9px;width:min(300px,82vw);padding:13px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-sidebar);box-shadow:var(--admin-shadow)}
+.attendance-rollcall form label{display:flex;flex-direction:column;gap:5px;color:var(--admin-muted);font-size:10px}
+.attendance-rollcall form input,.attendance-rollcall form select{min-height:36px;width:100%;padding:7px 9px;border:1px solid var(--admin-border);border-radius:7px;background:var(--admin-bg);color:var(--admin-text);font:inherit;font-size:10px}
+.attendance-rollcall form [data-late-field][hidden]{display:none}
+.attendance-rollcall form button{align-self:flex-start}
+.attendance-button:disabled{opacity:.5;cursor:not-allowed;transform:none}

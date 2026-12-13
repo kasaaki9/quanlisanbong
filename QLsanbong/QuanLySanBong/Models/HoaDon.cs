@@ -12,6 +12,13 @@ public class HoaDon
     public decimal TongTienDichVu { get; set; }
     public decimal TongCong { get; set; }
     [StringLength(50)] public string? PhuongThucThanhToan { get; set; }
+    public long? PayOSOrderCode { get; set; }
+    [StringLength(100)] public string? PayOSPaymentLinkId { get; set; }
+    [StringLength(1000)] public string? PayOSCheckoutUrl { get; set; }
+    [StringLength(100)] public string? PayOSReference { get; set; }
+    [StringLength(30)] public string? SePayTransferCode { get; set; }
+    [StringLength(100)] public string? SePayReference { get; set; }
+    public long? SePayTransactionId { get; set; }
     public bool TrangThai { get; set; }
 
     public PhieuDatSan? PhieuDatSan { get; set; }

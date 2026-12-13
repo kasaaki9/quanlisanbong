@@ -23,6 +23,18 @@ public sealed class BookingWorkflowService
             return new(false, "Không tìm thấy phiếu đặt sân.");
         if (booking.TrangThai != "Chờ xác nhận")
             return new(false, "Phiếu này không còn ở trạng thái chờ xác nhận.");
+        if (booking.NgayDat.Date.Add(booking.GioKetThuc) <= DateTime.Now)
+            return new(false, "Khung giờ của phiếu này đã kết thúc nên không thể xác nhận.");
+
+        var hasConfirmedConflict = await _db.PhieuDatSans.AnyAsync(existing =>
+            existing.MaPhieu != booking.MaPhieu &&
+            existing.MaSan == booking.MaSan &&
+            existing.NgayDat == booking.NgayDat &&
+            (existing.TrangThai == "Đã xác nhận" || existing.TrangThai == "Đã hoàn thành") &&
+            existing.GioBatDau < booking.GioKetThuc &&
+            existing.GioKetThuc > booking.GioBatDau);
+        if (hasConfirmedConflict)
+            return new(false, "Sân đã có phiếu được xác nhận trong khung giờ này.");
 
         var invoice = await _db.HoaDons.FirstOrDefaultAsync(x => x.MaPhieu == bookingId);
         if (invoice == null)
@@ -79,7 +91,7 @@ public sealed class BookingWorkflowService
         return new(true, message, customerAccount != null);
     }
 
-    public async Task<BookingWorkflowResult> CancelByManagerAsync(int bookingId, int? actorUserId = null)
+    public async Task<BookingWorkflowResult> CancelByManagerAsync(int bookingId, int? actorUserId = null, string? reason = null)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var booking = await _db.PhieuDatSans.Include(x => x.KhachHang).Include(x => x.DichVuDatSans)
@@ -91,6 +103,15 @@ public sealed class BookingWorkflowService
             return new(false, "Chỉ có thể hủy phiếu đang chờ xác nhận.");
 
         booking.TrangThai = "Đã hủy";
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            var reasonNote = $"AI quản lý: {reason.Trim()}";
+            booking.GhiChu = string.IsNullOrWhiteSpace(booking.GhiChu)
+                ? reasonNote
+                : $"{booking.GhiChu.Trim()} · {reasonNote}";
+            if (booking.GhiChu.Length > 500)
+                booking.GhiChu = booking.GhiChu[..500];
+        }
         await RestoreServiceStockAsync(booking);
         if (actorUserId.HasValue)
             _db.LichSus.Add(ActivityLogService.Create(actorUserId.Value, "Hủy phiếu đặt sân",
@@ -104,7 +125,9 @@ public sealed class BookingWorkflowService
                 MaNguoiDung = account.MaNguoiDung,
                 NgayGui = DateTime.Now,
                 TrangThai = false,
-                NoiDung = $"Phiếu đặt sân #{booking.MaPhieu} đã bị hủy trước khi được xác nhận."
+                NoiDung = string.IsNullOrWhiteSpace(reason)
+                    ? $"Phiếu đặt sân #{booking.MaPhieu} đã bị hủy trước khi được xác nhận."
+                    : $"Phiếu đặt sân #{booking.MaPhieu} đã bị hủy tự động: {reason.Trim()}"
             });
         }
 

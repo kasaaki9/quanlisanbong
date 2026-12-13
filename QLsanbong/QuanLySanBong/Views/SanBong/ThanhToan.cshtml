@@ -44,7 +44,7 @@
                 <h2>@Model.TenSan</h2><span class="summary-type">@Model.TenLoaiSan</span>
                 <div class="summary-line"><span><i class="bi bi-calendar-event"></i> Ngày chơi</span><strong>@Model.NgayDat.ToString("dd/MM/yyyy")</strong></div>
                 <div class="summary-line"><span><i class="bi bi-clock"></i> Khung giờ</span><strong>@Model.GioBatDau.ToString(@"hh\:mm") – @Model.GioKetThuc.ToString(@"hh\:mm")</strong></div>
-                <div class="summary-line"><span><i class="bi bi-hourglass"></i> Thời lượng</span><strong>90 phút</strong></div>
+                <div class="summary-line"><span><i class="bi bi-hourglass"></i> Thời lượng</span><strong>@(Model.ThoiLuongPhut < 60 ? $"{Model.ThoiLuongPhut} phút" : Model.ThoiLuongPhut % 60 == 0 ? $"{Model.ThoiLuongPhut / 60} tiếng" : $"{Model.ThoiLuongPhut / 60} tiếng {Model.ThoiLuongPhut % 60} phút")</strong></div>
                 <div class="summary-line"><span>Tiền sân</span><strong>@(Model.TongTien.ToString("N0", viCulture)) đ</strong></div>
                 <div class="summary-line"><span>Dịch vụ</span><strong id="serviceTotal">@(Model.TongTienDichVu.ToString("N0", viCulture)) đ</strong></div>
                 <div class="summary-total"><span>Dự kiến thanh toán sau trận</span><strong id="bookingTotal" data-court-total="@Model.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)">@(Model.TongThanhToanDuKien.ToString("N0", viCulture)) đ</strong></div>

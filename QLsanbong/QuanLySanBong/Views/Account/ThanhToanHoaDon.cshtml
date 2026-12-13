@@ -7,10 +7,14 @@
 
 <main class="invoice-payment-page">
     <a class="court-back-link" asp-controller="Account" asp-action="Profile"><i class="bi bi-arrow-left"></i> Quay lại hồ sơ</a>
+    @if (TempData["ProfileError"] is string paymentError)
+    {
+        <div class="alert alert-danger" role="alert">@paymentError</div>
+    }
     <header class="invoice-payment-heading">
         <span class="eyebrow">SÂN PHỦI 90 · THANH TOÁN SAU TRẬN</span>
         <h1>Hóa đơn #@Model.MaHoaDon</h1>
-        <p>Trận đấu đã hoàn tất. Chọn cách thanh toán để nhân viên tiếp nhận và xác nhận.</p>
+        <p>Phiếu đặt sân đã được nhân viên xác nhận. Chọn tiền mặt hoặc chuyển khoản để thanh toán hóa đơn.</p>
     </header>
 
     <div class="invoice-payment-grid">
@@ -24,20 +28,112 @@
             }
             <div class="invoice-payment-field"><span>Tiền dịch vụ</span><strong>@Model.TongTienDichVu.ToString("N0") đ</strong></div>
             <div class="invoice-payment-total"><span>Tổng cần thanh toán</span><strong>@Model.TongCong.ToString("N0") đ</strong></div>
-            <div class="checkout-notice"><i class="bi bi-info-circle"></i><span>Đây là yêu cầu ghi nhận cách thanh toán, chưa phải giao dịch trừ tiền. Nếu chọn chuyển khoản, nhân viên sẽ hướng dẫn thông tin nhận tiền. Hóa đơn chỉ được cập nhật đã thanh toán sau khi nhân viên xác nhận đã nhận tiền.</span></div>
+            <div class="checkout-notice"><i class="bi bi-info-circle"></i><span>Tiền mặt sẽ chờ nhân viên xác nhận sau khi thu. Chuyển khoản sẽ tự cập nhật khi SePay xác nhận đúng số tiền và nội dung giao dịch.</span></div>
         </section>
 
         <section class="court-panel invoice-payment-card">
-            <span class="eyebrow">CHỌN PHƯƠNG THỨC</span>
-            <h2>Bạn muốn thanh toán thế nào?</h2>
-            <form asp-controller="Account" asp-action="GuiYeuCauThanhToan" asp-route-id="@Model.MaHoaDon" method="post">
-                @Html.AntiForgeryToken()
-                <div class="payment-method-grid">
-                    <label class="payment-method"><input type="radio" name="paymentMethod" value="Tiền mặt" checked /><span class="payment-method-icon"><i class="bi bi-cash-coin"></i></span><span><strong>Tiền mặt</strong><small>Thanh toán trực tiếp tại sân</small></span><i class="bi bi-check-circle-fill payment-check"></i></label>
-                    <label class="payment-method"><input type="radio" name="paymentMethod" value="Chuyển khoản" /><span class="payment-method-icon"><i class="bi bi-bank"></i></span><span><strong>Chuyển khoản</strong><small>Nhân viên gửi thông tin nhận tiền</small></span><i class="bi bi-check-circle-fill payment-check"></i></label>
-                </div>
-                <button type="submit" class="button button-primary checkout-submit"><i class="bi bi-send"></i> Gửi yêu cầu thanh toán</button>
-            </form>
+            @if (Model.PhuongThucDaChon == "Tiền mặt")
+            {
+                <span class="eyebrow">ĐÃ CHỌN TIỀN MẶT</span>
+                <h2>Chờ nhân viên xác nhận</h2>
+                <p>Hãy thanh toán trực tiếp tại sân. Nhân viên sẽ xác nhận hóa đơn trên hệ thống sau khi nhận tiền.</p>
+                <a class="button button-primary checkout-submit" asp-controller="Account" asp-action="Profile">Về hồ sơ</a>
+            }
+            else if (Model.PhuongThucDaChon == "Chuyển khoản")
+            {
+                <span class="eyebrow">ĐÃ CHỌN CHUYỂN KHOẢN</span>
+                <h2>Quét mã QR để chuyển khoản</h2>
+                @if (!string.IsNullOrWhiteSpace(Model.SePayQrImageUrl))
+                {
+                    <div class="sepay-payment-details">
+                        <img class="sepay-payment-qr" src="@Model.SePayQrImageUrl" alt="Mã QR SePay cho hóa đơn #@Model.MaHoaDon" />
+                        <div class="sepay-payment-bank">
+                            <span>Ngân hàng</span><strong>@Model.SePayBankName</strong>
+                            <span>Số tài khoản</span><strong>@Model.SePayAccountNumber</strong>
+                            @if (!string.IsNullOrWhiteSpace(Model.SePayAccountHolder))
+                            {
+                                <span>Chủ tài khoản</span><strong>@Model.SePayAccountHolder</strong>
+                            }
+                            <span>Số tiền</span><strong>@Model.TongCong.ToString("N0") đ</strong>
+                            <span>Nội dung chuyển khoản (bắt buộc)</span><strong class="sepay-transfer-code">@Model.SePayTransferCode</strong>
+                        </div>
+                    </div>
+                    <div class="checkout-notice"><i class="bi bi-shield-check"></i><span>Chuyển đúng số tiền và giữ nguyên nội dung trên. SePay sẽ đối soát giao dịch, cập nhật hóa đơn và gửi thông báo sau khi nhận được tiền.</span></div>
+                    <div class="sepay-live-status" id="sepay-payment-status"
+                         data-url="@Url.Action("KiemTraThanhToan", "Account", new { id = Model.MaHoaDon })"
+                         data-profile-url="@Url.Action("Profile", "Account")">
+                        <i class="bi bi-hourglass-split"></i><span>Đang chờ SePay xác nhận giao dịch...</span>
+                    </div>
+                    @if (!Model.SePayReady)
+                    {
+                        <div class="alert alert-warning" role="alert">QR đã tạo. Để tự xác nhận tiền về, chọn xác thực API Key trong webhook SePay rồi lưu cùng khóa vào SePay:WebhookApiKey trong appsettings.Local.json.</div>
+                    }
+                    <a class="button button-primary checkout-submit" asp-controller="Account" asp-action="Profile"><i class="bi bi-arrow-clockwise"></i> Kiểm tra trạng thái hóa đơn</a>
+                }
+                else
+                {
+                    <p>Chưa tạo được mã QR. Vui lòng báo nhân viên kiểm tra cấu hình SePay.</p>
+                }
+            }
+            else
+            {
+                <span class="eyebrow">CHỌN PHƯƠNG THỨC</span>
+                <h2>Bạn muốn thanh toán thế nào?</h2>
+                <form id="invoice-payment-method-form" asp-controller="Account" asp-action="GuiYeuCauThanhToan" asp-route-id="@Model.MaHoaDon" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="payment-method-grid">
+                        <label class="payment-method"><input type="radio" name="paymentMethod" value="Tiền mặt" checked /><span class="payment-method-icon"><i class="bi bi-cash-coin"></i></span><span><strong>Tiền mặt</strong><small>Trả trực tiếp tại sân; nhân viên xác nhận sau khi thu</small></span><i class="bi bi-check-circle-fill payment-check"></i></label>
+                        <label class="payment-method"><input type="radio" name="paymentMethod" value="Chuyển khoản" /><span class="payment-method-icon"><i class="bi bi-bank"></i></span><span><strong>Chuyển khoản</strong><small>Quét QR SePay, tự đối soát khi nhận tiền</small></span><i class="bi bi-check-circle-fill payment-check"></i></label>
+                    </div>
+                    <button id="invoice-payment-submit" type="submit" class="button button-primary checkout-submit"><i class="bi bi-arrow-right-circle"></i> Tiếp tục</button>
+                    <p id="invoice-payment-feedback" class="payment-method-feedback" aria-live="polite"></p>
+                </form>
+            }
         </section>
     </div>
 </main>
+@if (string.IsNullOrWhiteSpace(Model.PhuongThucDaChon))
+{
+    <script>
+        (() => {
+            const form = document.getElementById("invoice-payment-method-form");
+            const transferOption = form?.querySelector('input[name="paymentMethod"][value="Chuyển khoản"]');
+            const submitButton = document.getElementById("invoice-payment-submit");
+            const feedback = document.getElementById("invoice-payment-feedback");
+            if (!form || !transferOption || !submitButton) return;
+
+            transferOption.addEventListener("change", () => {
+                if (!transferOption.checked) return;
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<i class="bi bi-arrow-repeat"></i> Đang tạo mã QR...';
+                if (feedback) feedback.textContent = "Đang chuẩn bị mã QR chuyển khoản cho hóa đơn này.";
+                form.requestSubmit();
+            });
+        })();
+    </script>
+}
+@if (Model.PhuongThucDaChon == "Chuyển khoản")
+{
+    <script>
+        (() => {
+            const status = document.getElementById("sepay-payment-status");
+            if (!status) return;
+            const checkPayment = async () => {
+                try {
+                    const response = await fetch(status.dataset.url, { cache: "no-store", headers: { Accept: "application/json" } });
+                    if (response.ok) {
+                        const result = await response.json();
+                        if (result.paid) {
+                            status.classList.add("is-paid");
+                            status.innerHTML = '<i class="bi bi-check-circle-fill"></i><span>Đã nhận thanh toán. Đang chuyển về hồ sơ...</span>';
+                            window.setTimeout(() => window.location.assign(status.dataset.profileUrl), 1400);
+                            return;
+                        }
+                    }
+                } catch { }
+                window.setTimeout(checkPayment, 5000);
+            };
+            window.setTimeout(checkPayment, 5000);
+        })();
+    </script>
+}

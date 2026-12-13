@@ -67,17 +67,21 @@
                                 <strong>@((booking.MaHoaDon.HasValue ? booking.TongCong : booking.TongTienSan).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</strong>
                                 @if (booking.MaHoaDon.HasValue)
                                 {
-                                    <span class="profile-invoice-state">Hóa đơn #@booking.MaHoaDon · @(booking.HoaDonDaThanhToan ? "Đã thanh toán" : booking.PhuongThucThanhToan == null ? "Chưa thanh toán" : $"Đã gửi yêu cầu · {booking.PhuongThucThanhToan}")</span>
+                                    <span class="profile-invoice-state">Hóa đơn #@booking.MaHoaDon · @(booking.HoaDonDaThanhToan ? "Đã thanh toán" : booking.PhuongThucThanhToan == null ? "Chưa thanh toán" : $"Đang chờ thanh toán · {booking.PhuongThucThanhToan}")</span>
                                 }
-                                @if (booking.TrangThai == "Đã hoàn thành" && booking.MaHoaDon.HasValue && !booking.HoaDonDaThanhToan)
+                                @if ((booking.TrangThai == "Đã xác nhận" || booking.TrangThai == "Đã hoàn thành") && booking.MaHoaDon.HasValue && !booking.HoaDonDaThanhToan)
                                 {
                                     if (string.IsNullOrWhiteSpace(booking.PhuongThucThanhToan))
                                     {
                                         <a class="profile-pay-button" asp-controller="Account" asp-action="ThanhToanHoaDon" asp-route-id="@booking.MaHoaDon"><i class="bi bi-credit-card"></i> Thanh toán hóa đơn</a>
                                     }
+                                    else if (booking.PhuongThucThanhToan == "Tiền mặt")
+                                    {
+                                        <span class="profile-payment-pending"><i class="bi bi-hourglass-split"></i> Chờ nhân viên xác nhận tiền mặt</span>
+                                    }
                                     else
                                     {
-                                        <span class="profile-payment-pending"><i class="bi bi-hourglass-split"></i> Chờ nhân viên xác nhận</span>
+                                        <a class="profile-pay-button" asp-controller="Account" asp-action="ThanhToanHoaDon" asp-route-id="@booking.MaHoaDon"><i class="bi bi-bank"></i> Tiếp tục chuyển khoản</a>
                                     }
                                 }
                                 @if (booking.TrangThai == "Chờ xác nhận")

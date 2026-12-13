@@ -2,7 +2,6 @@ D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\appsettin
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\appsettings.json
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\QuanLySanBong.staticwebassets.runtime.json
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\QuanLySanBong.staticwebassets.endpoints.json
-D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\QuanLySanBong.exe
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\QuanLySanBong.deps.json
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\QuanLySanBong.runtimeconfig.json
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\Release\net8.0\QuanLySanBong.dll

@@ -1,0 +1,159 @@
+@model QuanLySanBong.ViewModels.AdminAiViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "AI & tự động hóa";
+    ViewBag.ActiveModule = "ai";
+}
+
+<meta http-equiv="refresh" content="60" />
+
+<div class="ai-dashboard">
+    <section class="ai-hero">
+        <div class="ai-hero-copy">
+            <span class="ai-kicker"><i class="bi bi-stars"></i> TRUNG TÂM TỰ ĐỘNG HÓA</span>
+            <h1>AI vận hành <span>Sân Phủi 90</span></h1>
+            <p>Theo dõi công việc hệ thống tự xử lý, xem số liệu và tải báo cáo vận hành.</p>
+            <a class="ai-hero-link" asp-controller="Admin" asp-action="Module" asp-route-id="phieu-dat-san">
+                <i class="bi bi-calendar2-check"></i> Mở phiếu đặt sân <i class="bi bi-arrow-up-right"></i>
+            </a>
+        </div>
+        <div class="ai-hero-visual" aria-hidden="true">
+            <div class="ai-orbit ai-orbit-one"></div>
+            <div class="ai-orbit ai-orbit-two"></div>
+            <div class="ai-hero-core"><i class="bi bi-cpu"></i></div>
+            <span class="ai-orbit-dot dot-one"><i class="bi bi-calendar-check"></i></span>
+            <span class="ai-orbit-dot dot-two"><i class="bi bi-bell"></i></span>
+            <span class="ai-orbit-dot dot-three"><i class="bi bi-receipt"></i></span>
+        </div>
+        <div class="ai-hero-status @(Model.Automation.LastError == null ? "is-running" : "has-error")">
+            <span class="ai-status-light"></span>
+            <div>
+                <strong>@(Model.Automation.LastError == null ? "Đang hoạt động" : "Cần kiểm tra")</strong>
+                <small>Chu kỳ tự kiểm tra: 1 phút</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel ai-agent-panel">
+        <div class="ai-section-heading">
+            <div class="ai-heading-icon"><i class="bi bi-robot"></i></div>
+            <div>
+                <span class="admin-eyebrow">TRỢ LÝ VẬN HÀNH</span>
+                <h2>Tác vụ đang tự động</h2>
+                <p>Hệ thống áp dụng quy tắc nghiệp vụ cho từng phiếu, không cần admin nhập lệnh.</p>
+            </div>
+            <span class="ai-live-chip"><i class="bi bi-arrow-repeat"></i> TỰ CHẠY</span>
+        </div>
+
+        <div class="ai-workflow">
+            <article class="ai-workflow-step">
+                <span class="ai-step-number">01</span>
+                <span class="ai-step-icon"><i class="bi bi-calendar2-plus"></i></span>
+                <div><strong>Kiểm tra lịch đặt</strong><small>Phiếu mới và khung giờ</small></div>
+            </article>
+            <span class="ai-workflow-arrow"><i class="bi bi-arrow-right"></i></span>
+            <article class="ai-workflow-step">
+                <span class="ai-step-number">02</span>
+                <span class="ai-step-icon"><i class="bi bi-shield-check"></i></span>
+                <div><strong>Đối chiếu điều kiện</strong><small>Giờ chơi, trạng thái, trùng sân</small></div>
+            </article>
+            <span class="ai-workflow-arrow"><i class="bi bi-arrow-right"></i></span>
+            <article class="ai-workflow-step">
+                <span class="ai-step-number">03</span>
+                <span class="ai-step-icon"><i class="bi bi-bell"></i></span>
+                <div><strong>Cập nhật và báo khách</strong><small>Xác nhận, hóa đơn, thông báo</small></div>
+            </article>
+        </div>
+
+        <div class="ai-agent-note">
+            <i class="bi bi-info-circle-fill"></i>
+            <span>Phiếu hợp lệ được xác nhận và tạo hóa đơn; phiếu trùng giờ hoặc hết hạn được hủy kèm lý do. Chuyển khoản chỉ xác nhận qua webhook SePay, tiền mặt do nhân viên xác nhận.</span>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Automation.LastError))
+        {
+            <div class="ai-error-banner"><i class="bi bi-exclamation-triangle-fill"></i><span>@Model.Automation.LastError</span></div>
+        }
+        <div class="ai-run-meta">
+            <span><i class="bi bi-power"></i><b>Khởi động</b> @Model.Automation.StartedAt.ToString("dd/MM/yyyy HH:mm:ss")</span>
+            <span><i class="bi bi-arrow-clockwise"></i><b>Kiểm tra gần nhất</b> @(Model.Automation.LastCycleAt?.ToString("dd/MM/yyyy HH:mm:ss") ?? "Đang khởi động")</span>
+            <span><i class="bi bi-arrow-repeat"></i><b>Làm mới trang</b> mỗi phút</span>
+        </div>
+    </section>
+
+    <section class="ai-stats-grid" aria-label="Tổng quan vận hành">
+        <article class="panel ai-stat-card stat-pending">
+            <div class="ai-stat-top"><span>Phiếu đang chờ</span><i class="bi bi-hourglass-split"></i></div>
+            <strong>@Model.PendingBookings</strong>
+            <small>Được kiểm tra ở chu kỳ kế tiếp</small>
+        </article>
+        <article class="panel ai-stat-card stat-bookings">
+            <div class="ai-stat-top"><span>Phiếu trong kỳ</span><i class="bi bi-calendar2-check"></i></div>
+            <strong>@Model.BookingsInRange</strong>
+            <small>@Model.ConfirmedBookings lịch đã xác nhận hoặc hoàn tất</small>
+        </article>
+        <article class="panel ai-stat-card stat-invoices">
+            <div class="ai-stat-top"><span>Hóa đơn trong kỳ</span><i class="bi bi-receipt"></i></div>
+            <strong>@Model.InvoiceCount</strong>
+            <small>@Model.CancelledBookings phiếu đã hủy</small>
+        </article>
+        <article class="panel ai-stat-card stat-revenue">
+            <div class="ai-stat-top"><span>Đã thanh toán trong kỳ</span><i class="bi bi-cash-coin"></i></div>
+            <strong>@Model.PaidRevenue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))<em>đ</em></strong>
+            <small>Còn chờ thanh toán: @Model.UnpaidAmount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</small>
+        </article>
+    </section>
+
+    <section class="panel ai-report-panel">
+        <div class="ai-report-intro">
+            <div class="ai-heading-icon report-icon"><i class="bi bi-file-earmark-spreadsheet"></i></div>
+            <div><span class="admin-eyebrow">BÁO CÁO</span><h2>Xuất dữ liệu Excel</h2><p>Chọn khoảng ngày để lọc dữ liệu cần tải.</p></div>
+        </div>
+        <div class="ai-report-tools">
+            <form method="get" asp-action="Index" class="ai-date-filter">
+                <label>Từ ngày<input type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" /></label>
+                <label>Đến ngày<input type="date" name="toDate" value="@Model.ToDate.ToString("yyyy-MM-dd")" /></label>
+                <button class="button button-secondary" type="submit"><i class="bi bi-filter"></i> Áp dụng</button>
+            </form>
+            <div class="ai-export-actions">
+                <a class="button button-primary" asp-action="ExportInvoices" asp-route-from="@Model.FromDate.ToString("yyyy-MM-dd")" asp-route-to="@Model.ToDate.ToString("yyyy-MM-dd")">
+                    <i class="bi bi-file-earmark-excel"></i> Hóa đơn
+                </a>
+                <a class="button button-secondary" asp-action="ExportStatistics" asp-route-from="@Model.FromDate.ToString("yyyy-MM-dd")" asp-route-to="@Model.ToDate.ToString("yyyy-MM-dd")">
+                    <i class="bi bi-bar-chart-line"></i> Thống kê
+                </a>
+            </div>
+        </div>
+        <div class="ai-report-range"><i class="bi bi-calendar3"></i> Kỳ báo cáo: <strong>@Model.FromDate.ToString("dd/MM/yyyy") — @Model.ToDate.ToString("dd/MM/yyyy")</strong></div>
+    </section>
+
+    <section class="panel ai-activity-panel">
+        <div class="ai-activity-heading">
+            <div class="ai-heading-icon activity-icon"><i class="bi bi-activity"></i></div>
+            <div><span class="admin-eyebrow">NHẬT KÝ PHIÊN NÀY</span><h2>Hoạt động gần đây</h2><p>Các thao tác hệ thống vừa tự thực hiện.</p></div>
+            <span class="ai-activity-count">@Model.Automation.Activities.Count hoạt động</span>
+        </div>
+        @if (Model.Automation.Activities.Count == 0)
+        {
+            <div class="ai-empty-state"><span><i class="bi bi-hourglass"></i></span><strong>Chưa có tác vụ mới</strong><p>Khi có phiếu cần xử lý, kết quả sẽ xuất hiện ở đây.</p></div>
+        }
+        else
+        {
+            <div class="ai-timeline">
+                @foreach (var activity in Model.Automation.Activities)
+                {
+                    <article class="ai-timeline-item @(activity.Succeeded ? "" : "is-error")">
+                        <span class="ai-timeline-marker"><i class="bi @(activity.Succeeded ? "bi-check-lg" : "bi-exclamation-lg")"></i></span>
+                        <div class="ai-timeline-content"><div class="ai-timeline-title"><strong>@activity.Kind</strong><time>@activity.At.ToString("dd/MM/yyyy · HH:mm:ss")</time></div><p>@activity.Description</p></div>
+                    </article>
+                }
+            </div>
+            <p class="ai-log-footnote"><i class="bi bi-info-circle"></i> Nhật ký được giữ trong phiên chạy hiện tại và làm mới khi khởi động lại ứng dụng.</p>
+        }
+    </section>
+
+    <section class="ai-automation-grid">
+        <article class="panel ai-automation-card"><span class="ai-capability-icon"><i class="bi bi-calendar-check"></i></span><div><h3>Đặt sân</h3><p>Xác nhận lịch hợp lệ; tự hủy lịch trùng hoặc đã hết giờ và gửi lý do cho khách.</p></div><span class="ai-capability-state">Tự động</span></article>
+        <article class="panel ai-automation-card"><span class="ai-capability-icon icon-blue"><i class="bi bi-bell"></i></span><div><h3>Nhắc giờ</h3><p>Gửi thông báo trước giờ kết thúc 10 phút và khi sân đã hết giờ đặt.</p></div><span class="ai-capability-state">Tự động</span></article>
+        <article class="panel ai-automation-card"><span class="ai-capability-icon icon-purple"><i class="bi bi-credit-card"></i></span><div><h3>Thanh toán</h3><p>SePay đối soát chuyển khoản; nhân viên xác nhận tiền mặt sau khi thu.</p></div><span class="ai-capability-state is-assisted">Có kiểm soát</span></article>
+    </section>
+</div>

@@ -327,7 +327,7 @@ public class NhanVienController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var allowedMethods = new[] { "Tiền mặt", "Chuyển khoản", "Thẻ", "Ví điện tử" };
+        var allowedMethods = new[] { "Tiền mặt" };
         if (!allowedMethods.Contains(paymentMethod))
             return BadRequest();
 
@@ -335,14 +335,19 @@ public class NhanVienController : Controller
             .Include(x => x.PhieuDatSan).ThenInclude(x => x!.NguoiDungDat)
             .FirstOrDefaultAsync(x => x.MaHoaDon == id);
         if (invoice == null) return NotFound();
-        if (invoice.PhieuDatSan?.TrangThai != "Đã hoàn thành")
+        if (invoice.PhieuDatSan?.TrangThai is not ("Đã xác nhận" or "Đã hoàn thành"))
         {
-            TempData["AdminError"] = "Chỉ ghi nhận thanh toán sau khi trận đấu hoàn tất.";
+            TempData["AdminError"] = "Chỉ xác nhận thanh toán sau khi phiếu đặt sân đã được xác nhận.";
             return RedirectToAction("Module", "Admin", new { id = "hoa-don" });
         }
         if (invoice.TrangThai)
         {
             TempData["AdminError"] = "Hóa đơn này đã được thanh toán.";
+            return RedirectToAction("Module", "Admin", new { id = "hoa-don" });
+        }
+        if (invoice.PhuongThucThanhToan != "Tiền mặt")
+        {
+            TempData["AdminError"] = "Chỉ xác nhận thủ công hóa đơn khách đã chọn thanh toán tiền mặt.";
             return RedirectToAction("Module", "Admin", new { id = "hoa-don" });
         }
 

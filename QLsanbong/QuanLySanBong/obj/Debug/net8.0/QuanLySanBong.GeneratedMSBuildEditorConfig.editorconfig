@@ -47,6 +47,10 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxUaGFuaFRvYW5Ib2FEb24uY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
+[D:/NET108/GIT/quanlisanbong/QLsanbong/QuanLySanBong/Views/AdminAI/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5BSVxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
 [D:/NET108/GIT/quanlisanbong/QLsanbong/QuanLySanBong/Views/Admin/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5cSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
@@ -61,6 +65,14 @@ build_metadata.AdditionalFiles.CssScope =
 
 [D:/NET108/GIT/quanlisanbong/QLsanbong/QuanLySanBong/Views/Admin/ViTriSan.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5cVmlUcmlTYW4uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/NET108/GIT/quanlisanbong/QLsanbong/QuanLySanBong/Views/ChamCong/Admin.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2hhbUNvbmdcQWRtaW4uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/NET108/GIT/quanlisanbong/QLsanbong/QuanLySanBong/Views/ChamCong/NhanVien.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2hhbUNvbmdcTmhhblZpZW4uY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
 [D:/NET108/GIT/quanlisanbong/QLsanbong/QuanLySanBong/Views/Home/Index.cshtml]

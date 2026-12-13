@@ -19,7 +19,7 @@
                 <input type="hidden" name="maSan" value="@court.MaSan" />
                 <div class="court-location-admin-heading"><div><span class="admin-eyebrow">@court.LoaiSan?.TenLoaiSan</span><h2>@court.TenSan</h2></div></div>
                 <label>T&#7881;nh/th&#224;nh ph&#7889;
-                    <select name="tinhThanh" required>
+                    <select name="tinhThanh" class="js-province-select" required>
                         <option value="">Ch&#7885;n t&#7881;nh/th&#224;nh ph&#7889;</option>
                         @foreach (var province in provinces)
                         {
@@ -27,9 +27,106 @@
                         }
                     </select>
                 </label>
-                <label>&#272;&#7883;a ch&#7881; chi ti&#7871;t (kh&#244;ng b&#7855;t bu&#7897;c)<input name="diaChiChiTiet" value="@addressDetail" maxlength="220" placeholder="S&#7889; nh&#224;, &#273;&#432;&#7901;ng, ph&#432;&#7901;ng/x&#227;..." /></label>
+                <label>X&#227;/ph&#432;&#7901;ng
+                    <select name="xaPhuong" class="js-ward-select" data-legacy-address="@addressDetail" disabled>
+                        <option value="">&#272;ang t&#7843;i danh s&#225;ch x&#227;/ph&#432;&#7901;ng...</option>
+                    </select>
+                    <small class="location-ward-status" aria-live="polite"></small>
+                </label>
+                <label>&#272;&#7883;a ch&#7881; chi ti&#7871;t (kh&#244;ng b&#7855;t bu&#7897;c)<input name="diaChiChiTiet" value="@addressDetail" maxlength="180" placeholder="S&#7889; nh&#224;, t&#234;n &#273;&#432;&#7901;ng (kh&#244;ng b&#7855;t bu&#7897;c)" /></label>
                 <button type="submit">L&#432;u v&#7883; tr&#237;</button>
             </form>
         }
     </div>
 </section>
+
+@section Scripts {
+<script>
+(() => {
+    const wardEndpoint = '@Url.Action("DanhSachXaPhuong", "Admin")';
+    const wardCache = new Map();
+
+    const normalize = value => (value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\u0111/g, "d")
+        .replace(/\u0110/g, "D")
+        .replace(/^(tinh|thanh pho|tp)\s+/, "")
+        .trim()
+        .toLowerCase();
+
+    async function getWards(provinceName) {
+        if (!wardCache.has(provinceName)) {
+            const url = wardEndpoint + "?tinhThanh=" + encodeURIComponent(provinceName);
+            wardCache.set(provinceName, fetch(url, { headers: { "Accept": "application/json" } })
+                .then(response => {
+                    if (!response.ok) throw new Error("ward-list");
+                    return response.json();
+                }));
+        }
+        return wardCache.get(provinceName);
+    }
+
+    document.querySelectorAll(".court-location-admin-card").forEach(form => {
+        const provinceSelect = form.querySelector(".js-province-select");
+        const wardSelect = form.querySelector(".js-ward-select");
+        const detailInput = form.querySelector('[name="diaChiChiTiet"]');
+        const status = form.querySelector(".location-ward-status");
+        if (!provinceSelect || !wardSelect || !detailInput || !status) return;
+
+        async function loadWards(tryRestoreAddress) {
+            wardSelect.disabled = true;
+            wardSelect.required = false;
+            wardSelect.replaceChildren(new Option("\u0110ang t\u1ea3i danh s\u00e1ch x\u00e3/ph\u01b0\u1eddng...", ""));
+            status.textContent = "";
+
+            if (!provinceSelect.value) {
+                wardSelect.replaceChildren(new Option("Ch\u1ecdn t\u1ec9nh/th\u00e0nh ph\u1ed1 tr\u01b0\u1edbc", ""));
+                status.textContent = "Ch\u1ecdn t\u1ec9nh/th\u00e0nh ph\u1ed1 \u0111\u1ec3 t\u1ea3i x\u00e3/ph\u01b0\u1eddng.";
+                return;
+            }
+
+            try {
+                const wards = await getWards(provinceSelect.value);
+                if (!Array.isArray(wards) || wards.length === 0) throw new Error("ward-list-empty");
+                wardSelect.replaceChildren(new Option("Ch\u1ecdn x\u00e3/ph\u01b0\u1eddng", ""));
+                wards
+                    .slice()
+                    .sort((a, b) => a.localeCompare(b, "vi"))
+                    .forEach(ward => wardSelect.add(new Option(ward, ward)));
+
+                wardSelect.disabled = false;
+                wardSelect.required = true;
+
+                if (tryRestoreAddress) {
+                    const legacyAddress = wardSelect.dataset.legacyAddress || "";
+                    const oldWard = wards.find(item => normalize(legacyAddress).includes(normalize(item)));
+                    if (oldWard) {
+                        wardSelect.value = oldWard;
+                        detailInput.value = detailInput.value
+                            .replace(oldWard, "")
+                            .replace(/^[\s,;-]+|[\s,;-]+$/g, "")
+                            .replace(/\s*,\s*,+/g, ", ");
+                    }
+                }
+                status.textContent = "Danh s\u00e1ch x\u00e3/ph\u01b0\u1eddng theo \u0111\u1ecba gi\u1edbi hi\u1ec7n h\u00e0nh.";
+            } catch {
+                wardSelect.replaceChildren(new Option("Kh\u00f4ng t\u1ea3i \u0111\u01b0\u1ee3c danh s\u00e1ch", ""));
+                status.textContent = "Kh\u00f4ng k\u1ebft n\u1ed1i \u0111\u01b0\u1ee3c danh s\u00e1ch x\u00e3/ph\u01b0\u1eddng. B\u1ea1n v\u1eabn c\u00f3 th\u1ec3 l\u01b0u \u0111\u1ecba ch\u1ec9 theo t\u1ec9nh/th\u00e0nh ph\u1ed1.";
+            }
+        }
+
+        provinceSelect.addEventListener("change", () => loadWards(false));
+        form.addEventListener("submit", event => {
+            if (!wardSelect.disabled && !wardSelect.value) {
+                event.preventDefault();
+                wardSelect.reportValidity();
+            }
+        });
+
+        if (provinceSelect.value) loadWards(true);
+        else loadWards(false);
+    });
+})();
+</script>
+}

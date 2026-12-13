@@ -1,0 +1,75 @@
+@model QuanLySanBong.ViewModels.ChamCongPageViewModel
+@{
+    Layout = "_NhanVienLayout";
+}
+
+<section class="attendance-page staff-attendance-page" data-attendance-live data-server-now="@DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()">
+    <header class="attendance-heading">
+        <div><span class="admin-eyebrow">NHÂN SỰ · LỊCH CỦA BẠN</span><h1>Chấm công của tôi</h1><p>Chấm giờ vào khi bắt đầu ca và chấm giờ ra khi kết thúc. Tăng ca sẽ được quản lý xem xét.</p></div>
+        <div class="attendance-heading-icon"><i class="bi bi-person-check"></i></div>
+    </header>
+
+    @if (TempData["AttendanceSuccess"] is string success) { <div class="attendance-alert success"><i class="bi bi-check-circle-fill"></i>@success</div> }
+    @if (TempData["AttendanceError"] is string error) { <div class="attendance-alert error"><i class="bi bi-exclamation-circle-fill"></i>@error</div> }
+
+    <section class="panel attendance-panel">
+        <div class="attendance-toolbar">
+            <div><h2>Lịch và giờ chấm công</h2><span>Chấm vào sớm tối đa 2 tiếng; giờ được ghi bằng thời gian máy chủ.</span></div>
+            <form method="get" class="attendance-date-filter">
+                <label>Từ ngày<input type="date" name="tuNgay" value="@Model.FromDate.ToString("yyyy-MM-dd")" /></label>
+                <label>Đến ngày<input type="date" name="denNgay" value="@Model.ToDate.ToString("yyyy-MM-dd")" /></label>
+                <button class="attendance-button secondary" type="submit"><i class="bi bi-funnel"></i> Lọc</button>
+            </form>
+        </div>
+
+        <div class="staff-attendance-list">
+            @if (Model.Rows.Count == 0)
+            {
+                <div class="empty-state"><i class="bi bi-calendar2-x"></i><strong>Chưa có lịch làm</strong><span>Lịch được phân công sẽ xuất hiện tại đây.</span></div>
+            }
+            @foreach (var row in Model.Rows)
+            {
+                var overtimeLabel = row.OvertimeStatus switch
+                {
+                    "Pending" => "Chờ quản lý duyệt",
+                    "Approved" => $"Đã duyệt {row.OvertimeApproved ?? 0} phút",
+                    "Rejected" => "Không được duyệt",
+                    _ => "Chưa phát sinh"
+                };
+                <article class="staff-attendance-card" data-attendance-row data-active="@row.ScheduleActive.ToString().ToLowerInvariant()" data-start="@row.ExpectedStartAt.ToUnixTimeMilliseconds()" data-end="@row.ExpectedEndAt.ToUnixTimeMilliseconds()" data-clock-in-open="@row.ExpectedStartAt.AddHours(-2).ToUnixTimeMilliseconds()" data-clock-in="@(row.ClockIn?.ToUnixTimeMilliseconds())" data-clock-out="@(row.ClockOut?.ToUnixTimeMilliseconds())" data-late-minutes="@row.MinutesLate">
+                    <div class="staff-attendance-main">
+                        <div><span class="attendance-date-chip">@row.ShiftDate.ToString("dd/MM")</span></div>
+                        <div class="staff-attendance-shift"><strong>@row.ShiftName</strong><small>@row.ShiftDate.ToString("dddd, dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</small><span>@row.ExpectedStart.ToString(@"hh\:mm") – @row.ExpectedEnd.ToString(@"hh\:mm")</span></div>
+                        <span class="attendance-status status-@row.StatusCode" data-attendance-status>@row.StatusLabel</span>
+                    </div>
+                    <div class="staff-attendance-times">
+                        <span><small>Giờ vào</small><strong>@(row.ClockIn?.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm") ?? "Chưa chấm")</strong></span>
+                        <span><small>Giờ ra</small><strong>@(row.ClockOut?.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm") ?? "Chưa chấm")</strong></span>
+                        <span><small>Tăng ca</small><strong>@overtimeLabel</strong></span>
+                        @if (row.OvertimeRequested > 0) { <span><small>Thời gian yêu cầu</small><strong>@row.OvertimeRequested phút</strong></span> }
+                    </div>
+                    @if (row.ScheduleActive && row.ClockIn == null)
+                    {
+                        <form asp-action="VaoCa" asp-route-id="@row.ScheduleId" method="post" class="staff-clock-form">
+                            @Html.AntiForgeryToken()
+                            <button class="attendance-button primary" type="submit" data-clock-in-button disabled="@(!row.CanClockIn)"><i class="bi bi-box-arrow-in-right"></i> <span data-clock-in-label>@(row.CanClockIn ? "Vào ca" : "Chưa đến giờ chấm")</span></button>
+                        </form>
+                    }
+                    @if (row.CanClockOut)
+                    {
+                        <form asp-action="TanCa" asp-route-id="@row.ScheduleId" method="post" class="staff-clock-form staff-clockout-form">
+                            @Html.AntiForgeryToken()
+                            <label>Lý do nếu tan ca muộn<input type="text" name="lyDoTangCa" maxlength="500" placeholder="Ví dụ: hỗ trợ khách đến muộn" /></label>
+                            <button class="attendance-button primary" type="submit"><i class="bi bi-box-arrow-left"></i> Tan ca</button>
+                        </form>
+                    }
+                    @if (row.MarkedAbsent) { <p class="attendance-personal-note">Quản lý đã điểm danh ca này là vắng. Nếu bạn có mặt, hãy báo quản lý để điều chỉnh.</p> }
+                    @if (!string.IsNullOrWhiteSpace(row.OvertimeReason)) { <p class="attendance-personal-note">Ghi chú tăng ca: @row.OvertimeReason</p> }
+                    @if (!string.IsNullOrWhiteSpace(row.ManagerNote)) { <p class="attendance-personal-note">Phản hồi quản lý: @row.ManagerNote</p> }
+                </article>
+            }
+        </div>
+    </section>
+</section>
+
+<script src="~/js/attendance-live.js" asp-append-version="true"></script>

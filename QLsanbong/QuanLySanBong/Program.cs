@@ -5,15 +5,23 @@ using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using QuanLySanBong.Models;
 using QuanLySanBong.Data;
+using QuanLySanBong.Services;
 var builder = WebApplication.CreateBuilder(args);
+// Keep per-developer credentials out of the shared appsettings files and source control.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient<PayOSPaymentService>();
+builder.Services.AddSingleton<SePayPaymentService>();
+  builder.Services.AddSingleton<BookingAutomationMonitor>();
+builder.Services.AddHostedService<BookingAutomationService>();
 builder.Services.AddHttpClient("Ollama", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Ollama:BaseUrl"] ?? "http://localhost:11434/");
     client.Timeout = TimeSpan.FromMinutes(3);
 });
+builder.Services.AddHostedService<OllamaServerService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -49,6 +57,7 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
     var adminRole = await db.VaiTros.FirstOrDefaultAsync(role => role.TenVaiTro == "Admin");
     if (adminRole == null)
     {

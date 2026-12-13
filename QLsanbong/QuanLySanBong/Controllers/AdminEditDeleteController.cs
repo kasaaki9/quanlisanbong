@@ -25,6 +25,8 @@ public partial class AdminController
         if (!CreateEntities.TryGetValue(id, out var config)) return NotFound();
         var entity = await _db.FindAsync(config.Entity, new object?[] { key });
         if (entity == null) return NotFound();
+        if (entity is NguoiDung targetAccount && IsProtectedAdminAccount(targetAccount))
+            return RejectProtectedAdminAccount();
         if (entity is PhieuDatSan booking && booking.TrangThai != "Chờ xác nhận")
         {
             TempData["AdminError"] = "Chỉ có thể sửa phiếu khi đang chờ xác nhận.";
@@ -62,9 +64,17 @@ public partial class AdminController
         if (!CreateEntities.TryGetValue(id, out var config)) return NotFound();
         var entity = await _db.FindAsync(config.Entity, new object?[] { key });
         if (entity == null) return NotFound();
+        if (entity is NguoiDung targetAccount && IsProtectedAdminAccount(targetAccount))
+            return RejectProtectedAdminAccount();
         if (entity is PhieuDatSan booking && booking.TrangThai != "Chờ xác nhận")
         {
             TempData["AdminError"] = "Chỉ có thể sửa phiếu khi đang chờ xác nhận.";
+            return RedirectToAction(nameof(Module), new { id });
+        }
+        if (entity is LichLam scheduledShift && await _db.ChamCongs.AnyAsync(x =>
+                x.MaLich == scheduledShift.MaLich && (x.GioVao != null || x.GioRa != null)))
+        {
+            TempData["AdminError"] = "Ca đã có giờ chấm công nên không thể đổi nhân viên, ngày hoặc giờ ca. Hãy điều chỉnh chấm công ở mục Chấm công.";
             return RedirectToAction(nameof(Module), new { id });
         }
         var previousRoleId = (entity as NguoiDung)?.MaVaiTro;
@@ -115,6 +125,11 @@ public partial class AdminController
         var validation = new List<ValidationResult>();
         if (!Validator.TryValidateObject(entity, new ValidationContext(entity), validation, true))
             foreach (var error in validation) ModelState.AddModelError("", error.ErrorMessage ?? "D\u1eef li\u1ec7u ch\u01b0a h\u1ee3p l\u1ec7.");
+        if (entity is LichLam editedSchedule)
+        {
+            var scheduleError = await ValidateShiftScheduleAsync(editedSchedule, editedSchedule.MaLich);
+            if (scheduleError != null) ModelState.AddModelError("", scheduleError);
+        }
         if (entity is NhanVien employeeWithAccount && employeeWithAccount.MaNguoiDung.HasValue)
         {
             var linkedRole = await _db.NguoiDungs.Include(account => account.VaiTro)
@@ -131,6 +146,20 @@ public partial class AdminController
             await SetSidebarCounts();
             ViewBag.ActiveModule = id;
             return View("TaoMoi", schema);
+        }
+
+        if (entity is LichLam savedSchedule)
+        {
+            var attendance = await _db.ChamCongs.FirstOrDefaultAsync(x => x.MaLich == savedSchedule.MaLich);
+            var assignedShift = await _db.CaLamViecs.AsNoTracking().FirstAsync(x => x.MaCa == savedSchedule.MaCa);
+            if (attendance == null)
+                _db.ChamCongs.Add(CreateScheduleAttendance(savedSchedule, assignedShift));
+            else
+            {
+                attendance.NgayLamDuKien = savedSchedule.NgayLam.Date;
+                attendance.GioBatDauDuKien = assignedShift.ThoiGianBatDau;
+                attendance.GioKetThucDuKien = assignedShift.ThoiGianKetThuc;
+            }
         }
 
         if (entity is NguoiDung account)
@@ -196,6 +225,7 @@ public partial class AdminController
             {
                 var account = await _db.NguoiDungs.Include(x => x.NhanVien).FirstOrDefaultAsync(x => x.MaNguoiDung == key);
                 if (account == null) return NotFound();
+                if (IsProtectedAdminAccount(account)) return RejectProtectedAdminAccount();
                 if (account.MaNguoiDung == currentUserId && account.TrangThai)
                 {
                     TempData["AdminError"] = "Bạn không thể tự khóa tài khoản đang đăng nhập.";
@@ -271,6 +301,20 @@ public partial class AdminController
         if (!CreateEntities.TryGetValue(id, out var config)) return NotFound();
         var entity = await _db.FindAsync(config.Entity, new object?[] { key });
         if (entity == null) return NotFound();
+        if (entity is NguoiDung targetAccount && IsProtectedAdminAccount(targetAccount))
+            return RejectProtectedAdminAccount();
+        if (id == "lich-lam" && entity is LichLam schedule)
+        {
+            if (await _db.ChamCongs.AnyAsync(x => x.MaLich == schedule.MaLich && (x.GioVao != null || x.GioRa != null)))
+            {
+                TempData["AdminError"] = "Lịch đã có giờ chấm công nên không thể hủy để giữ nguyên lịch sử. Hãy ghi nhận điều chỉnh nếu ca bị nhập nhầm.";
+                return RedirectToAction(nameof(Module), new { id });
+            }
+            schedule.TrangThai = false;
+            await _db.SaveChangesAsync();
+            TempData["AdminSuccess"] = "Đã hủy lịch làm. Lịch sử chấm công vẫn được giữ lại.";
+            return RedirectToAction(nameof(Module), new { id });
+        }
         _db.Remove(entity);
         try
         {
@@ -282,5 +326,14 @@ public partial class AdminController
             TempData["AdminError"] = "B\u1ea3n ghi \u0111ang \u0111\u01b0\u1ee3c s\u1eed d\u1ee5ng n\u00ean kh\u00f4ng th\u1ec3 x\u00f3a.";
         }
         return RedirectToAction(nameof(Module), new { id });
+    }
+
+    private static bool IsProtectedAdminAccount(NguoiDung account) =>
+        string.Equals(account.TenDangNhap, "admin", StringComparison.OrdinalIgnoreCase);
+
+    private IActionResult RejectProtectedAdminAccount()
+    {
+        TempData["AdminError"] = "Tài khoản admin hệ thống chỉ được xem chi tiết, không thể sửa, xóa hoặc khóa.";
+        return RedirectToAction(nameof(Module), new { id = "nguoi-dung" });
     }
 }

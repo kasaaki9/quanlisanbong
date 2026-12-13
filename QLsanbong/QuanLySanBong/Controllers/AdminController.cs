@@ -1,4 +1,7 @@
 using System.Security.Claims;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +17,25 @@ namespace QuanLySanBong.Controllers;
 public partial class AdminController : Controller
 {
     private readonly AppDbContext _db;
+    private static readonly HttpClient AdministrativeApiClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(15)
+    };
+    private static readonly SemaphoreSlim AdministrativeApiLock = new(1, 1);
+    private static List<AdministrativeProvince>? CachedAdministrativeDivisions;
+    private static DateTime AdministrativeDivisionsExpireAtUtc;
+
+    private sealed class AdministrativeProvince
+    {
+        public string Name { get; set; } = "";
+        [JsonPropertyName("wards")]
+        public List<AdministrativeWard> Wards { get; set; } = new();
+    }
+
+    private sealed class AdministrativeWard
+    {
+        public string Name { get; set; } = "";
+    }
     public AdminController(AppDbContext db) => _db = db;
 
     private IActionResult RejectCustomerManagement()
@@ -42,7 +64,7 @@ public partial class AdminController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
 [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
-    public async Task<IActionResult> CapNhatViTriSan(int maSan, string? tinhThanh, string? diaChiChiTiet)
+    public async Task<IActionResult> CapNhatViTriSan(int maSan, string? tinhThanh, string? xaPhuong, string? diaChiChiTiet)
     {
         if (string.IsNullOrWhiteSpace(tinhThanh) || !TinhThanhVietNam.DanhSach.Contains(tinhThanh))
         {
@@ -52,18 +74,102 @@ public partial class AdminController : Controller
 
         var court = await _db.SanBongs.FirstOrDefaultAsync(s => s.MaSan == maSan);
         if (court == null) return NotFound();
-        var address = string.IsNullOrWhiteSpace(diaChiChiTiet)
-            ? tinhThanh
-            : $"{diaChiChiTiet.Trim()}, {tinhThanh}";
-        court.DiaChi = address[..Math.Min(address.Length, 255)];
+        if (!string.IsNullOrWhiteSpace(xaPhuong)
+            && (xaPhuong.Length > 120
+                || !(xaPhuong.StartsWith("Xã ", StringComparison.OrdinalIgnoreCase)
+                    || xaPhuong.StartsWith("Phường ", StringComparison.OrdinalIgnoreCase)
+                    || xaPhuong.StartsWith("Đặc khu ", StringComparison.OrdinalIgnoreCase))))
+        {
+            TempData["AdminError"] = "Xã/phường không hợp lệ.";
+            return RedirectToAction(nameof(ViTriSan));
+        }
+
+        var addressParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(diaChiChiTiet))
+            addressParts.Add(diaChiChiTiet.Trim());
+        if (!string.IsNullOrWhiteSpace(xaPhuong))
+            addressParts.Add(xaPhuong.Trim());
+        addressParts.Add(tinhThanh);
+        var address = string.Join(", ", addressParts);
+        if (address.Length > 255)
+        {
+            TempData["AdminError"] = "Địa chỉ quá dài. Hãy rút gọn phần số nhà, đường.";
+            return RedirectToAction(nameof(ViTriSan));
+        }
+        court.DiaChi = address;
         await _db.SaveChangesAsync();
         TempData["AdminSuccess"] = $"Đã cập nhật vị trí {court.TenSan}.";
         return RedirectToAction(nameof(ViTriSan));
     }
 
+    [HttpGet]
+    [Authorize(Roles = "Admin,Super Admin,Qu\u1ea3n tr\u1ecb vi\u00ean,Qu\u1ea3n l\u00fd s\u00e2n")]
+    public async Task<IActionResult> DanhSachXaPhuong(string? tinhThanh, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(tinhThanh) || !TinhThanhVietNam.DanhSach.Contains(tinhThanh))
+            return BadRequest();
+
+        try
+        {
+            var divisions = await GetCurrentAdministrativeDivisionsAsync(cancellationToken);
+            var selectedProvince = divisions.FirstOrDefault(item =>
+                NormalizeProvinceName(item.Name).Equals(NormalizeProvinceName(tinhThanh), StringComparison.OrdinalIgnoreCase));
+            if (selectedProvince == null)
+                return NotFound();
+
+            var wards = selectedProvince.Wards
+                .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+                .Select(item => item.Name)
+                .OrderBy(name => name)
+                .ToArray();
+            return Json(wards);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+
+    private static async Task<List<AdministrativeProvince>> GetCurrentAdministrativeDivisionsAsync(CancellationToken cancellationToken)
+    {
+        if (CachedAdministrativeDivisions is { Count: > 0 } && AdministrativeDivisionsExpireAtUtc > DateTime.UtcNow)
+            return CachedAdministrativeDivisions;
+
+        await AdministrativeApiLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (CachedAdministrativeDivisions is { Count: > 0 } && AdministrativeDivisionsExpireAtUtc > DateTime.UtcNow)
+                return CachedAdministrativeDivisions;
+
+            var divisions = await AdministrativeApiClient.GetFromJsonAsync<List<AdministrativeProvince>>(
+                "https://provinces.open-api.vn/api/v2/?depth=2", cancellationToken);
+            if (divisions == null || divisions.Count == 0)
+                throw new HttpRequestException("Administrative division list was empty.");
+
+            CachedAdministrativeDivisions = divisions;
+            AdministrativeDivisionsExpireAtUtc = DateTime.UtcNow.AddHours(12);
+            return divisions;
+        }
+        finally
+        {
+            AdministrativeApiLock.Release();
+        }
+    }
+
+    private static string NormalizeProvinceName(string name)
+    {
+        var value = name.Trim();
+        foreach (var prefix in new[] { "T\u1ec9nh ", "Th\u00e0nh ph\u1ed1 ", "TP. " })
+        {
+            if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return value[prefix.Length..].Trim();
+        }
+
+        return value;
+    }
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
+    [Authorize(Roles = "Admin,Super Admin,Qu\u1ea3n tr\u1ecb vi\u00ean,Qu\u1ea3n l\u00fd s\u00e2n")]
     public async Task<IActionResult> ConfirmBooking(int id)
     {
         var actorId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : (int?)null;
@@ -92,6 +198,93 @@ public partial class AdminController : Controller
         var result = await new BookingWorkflowService(_db).CompleteAsync(id, actorId);
         TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Message;
         return RedirectToAction(nameof(Module), new { id = "phieu-dat-san" });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkInvoicePaid(int id, string paymentMethod)
+    {
+        if (paymentMethod != "Tiền mặt")
+            return BadRequest();
+
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+            return Forbid();
+
+        var account = await _db.NguoiDungs.Include(x => x.VaiTro)
+            .FirstOrDefaultAsync(x => x.MaNguoiDung == accountId && x.TrangThai);
+        if (account == null)
+        {
+            await HttpContext.SignOutAsync("Cookies");
+            return RedirectToAction("Login", "Account");
+        }
+
+        var managerRoles = new[] { "Admin", "Super Admin", "Quản trị viên", "Quản lý sân" };
+        if (!managerRoles.Contains(account.VaiTro?.TenVaiTro))
+        {
+            var employee = await EmployeeAccountLinkService.FindForAccountAsync(_db, account);
+            if (employee == null || !employee.TrangThai)
+                return Forbid();
+        }
+
+        var invoice = await _db.HoaDons
+            .Include(x => x.PhieuDatSan).ThenInclude(x => x!.KhachHang)
+            .Include(x => x.PhieuDatSan).ThenInclude(x => x!.NguoiDungDat)
+            .FirstOrDefaultAsync(x => x.MaHoaDon == id);
+        if (invoice == null) return NotFound();
+        if (invoice.PhieuDatSan?.TrangThai is not ("Đã xác nhận" or "Đã hoàn thành"))
+        {
+            TempData["AdminError"] = "Chỉ xác nhận thanh toán sau khi phiếu đặt sân đã được xác nhận.";
+            return RedirectToAction(nameof(Module), new { id = "hoa-don" });
+        }
+        if (invoice.TrangThai)
+        {
+            TempData["AdminError"] = "Hóa đơn này đã được thanh toán.";
+            return RedirectToAction(nameof(Module), new { id = "hoa-don" });
+        }
+        if (invoice.PhuongThucThanhToan != "Tiền mặt")
+        {
+            TempData["AdminError"] = "Chỉ xác nhận thủ công hóa đơn khách đã chọn thanh toán tiền mặt.";
+            return RedirectToAction(nameof(Module), new { id = "hoa-don" });
+        }
+
+        var booking = invoice.PhieuDatSan;
+        var payerAccountId = booking?.MaNguoiDungDat;
+        if (!payerAccountId.HasValue && booking?.KhachHang != null)
+        {
+            var customerEmail = booking.KhachHang.Email;
+            var customerPhone = booking.KhachHang.SoDienThoai;
+            payerAccountId = await _db.NguoiDungs.AsNoTracking()
+                .Where(user => (!string.IsNullOrWhiteSpace(customerEmail) && user.Email == customerEmail) ||
+                               (!string.IsNullOrWhiteSpace(customerPhone) && user.SoDienThoai == customerPhone))
+                .Select(user => (int?)user.MaNguoiDung)
+                .FirstOrDefaultAsync();
+        }
+
+        invoice.TrangThai = true;
+        var paymentTypeId = await _db.LoaiThanhToans.AsNoTracking()
+            .Where(type => type.TenLoaiTT == "Tiền mặt")
+            .Select(type => (int?)type.MaLoaiTT)
+            .FirstOrDefaultAsync();
+        _db.LichSus.Add(ActivityLogService.Create(
+            account.MaNguoiDung,
+            "Xác nhận thu tiền mặt",
+            $"{account.HoTen} xác nhận đã thu tiền mặt hóa đơn #{invoice.MaHoaDon}, tổng tiền {invoice.TongCong:N0} đ.",
+            paymentTypeId,
+            booking?.MaSan,
+            invoice.MaPhieu,
+            invoice.MaHoaDon));
+        if (payerAccountId.HasValue)
+            _db.ThongBaos.Add(new ThongBao
+            {
+                MaNguoiDung = payerAccountId.Value,
+                NgayGui = DateTime.Now,
+                TrangThai = false,
+                NoiDung = $"Nhân viên đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán tiền mặt thành công ({invoice.TongCong:N0} đ)."
+            });
+
+        await _db.SaveChangesAsync();
+        TempData["AdminSuccess"] = $"Đã xác nhận thu tiền mặt hóa đơn #{id}.";
+        return RedirectToAction(nameof(Module), new { id = "hoa-don" });
     }
 
     [HttpGet]
@@ -204,7 +397,7 @@ public partial class AdminController : Controller
             "khach-hang" => Create(await _db.KhachHangs.AsNoTracking().ToListAsync(), "khach-hang", "Khách hàng", "Hồ sơ và thông tin liên hệ khách hàng.", x => x.MaKhachHang.ToString(), ("Họ tên", x => x.HoTen), ("Điện thoại", x => x.SoDienThoai ?? "—"), ("Email", x => x.Email ?? "—"), ("Địa chỉ", x => x.DiaChi ?? "—"), ("Lý do khóa", x => x.LyDoKhoa ?? "—"), ("Trạng thái", x => x.TrangThai ? "Hoạt động" : "Ngừng hoạt động")),
             "phieu-dat-san" => Create(await _db.PhieuDatSans.AsNoTracking().Include(x => x.KhachHang).Include(x => x.SanBong).Include(x => x.HoaDon).OrderByDescending(x => x.NgayTao).ToListAsync(), "phieu-dat-san", "Phiếu đặt sân", "Theo dõi lịch đặt, khách hàng và trạng thái xác nhận.", x => x.MaPhieu.ToString(), ("Khách hàng", x => x.KhachHang?.HoTen ?? "—"), ("Sân", x => x.SanBong?.TenSan ?? "—"), ("Ngày", x => x.NgayDat.ToString("dd/MM/yyyy")), ("Giờ", x => $"{x.GioBatDau:hh\\:mm} – {x.GioKetThuc:hh\\:mm}"), ("Tổng tiền sân", x => x.TongTienSan.ToString("N0") + " đ"), ("Hóa đơn", x => x.HoaDon == null ? "Chưa lập" : x.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán"), ("Trạng thái", x => x.TrangThai)),
             "dich-vu" => Create(await _db.DichVus.AsNoTracking().ToListAsync(), "dich-vu", "Dịch vụ", "Nước uống, thuê dụng cụ và các dịch vụ đi kèm.", x => x.MaDichVu.ToString(), ("Tên dịch vụ", x => x.TenDichVu), ("Đơn giá", x => x.DonGia.ToString("N0") + " đ"), ("Đơn vị", x => x.DonViTinh ?? "—"), ("Tồn kho", x => x.SoLuongTon.ToString())),
-            "hoa-don" => Create(await _db.HoaDons.AsNoTracking().Include(x => x.PhieuDatSan).Include(x => x.NhanVienLap).OrderByDescending(x => x.NgayLap).ToListAsync(), "hoa-don", "Hóa đơn", "Tổng hợp các hóa đơn và tình trạng thanh toán.", x => x.MaHoaDon.ToString(), ("Ngày lập", x => x.NgayLap.ToString("dd/MM/yyyy HH:mm")), ("Mã phiếu", x => x.MaPhieu.ToString()), ("Nhân viên lập", x => x.NhanVienLap?.HoTen ?? "Quản lý"), ("Tổng cộng", x => x.TongCong.ToString("N0") + " đ"), ("Thanh toán", x => x.PhuongThucThanhToan ?? "—"), ("Trạng thái phiếu", x => x.PhieuDatSan?.TrangThai ?? "—"), ("Trạng thái", x => x.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")),
+            "hoa-don" => Create(await _db.HoaDons.AsNoTracking().Include(x => x.PhieuDatSan).Include(x => x.NhanVienLap).OrderByDescending(x => x.NgayLap).ToListAsync(), "hoa-don", "Hóa đơn", "Tổng hợp các hóa đơn và tình trạng thanh toán.", x => x.MaHoaDon.ToString(), ("Ngày lập", x => x.NgayLap.ToString("dd/MM/yyyy HH:mm")), ("Mã phiếu", x => x.MaPhieu.ToString()), ("Nhân viên lập", x => x.NhanVienLap?.HoTen ?? "Quản lý"), ("Tổng cộng", x => x.TongCong.ToString("N0") + " đ"), ("Thanh toán", x => x.PhuongThucThanhToan ?? "—"), ("Mã giao dịch ngân hàng", x => x.SePayReference ?? x.PayOSReference ?? "—"), ("Trạng thái phiếu", x => x.PhieuDatSan?.TrangThai ?? "—"), ("Trạng thái", x => x.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")),
             "chi-tiet-hoa-don" => Create(await _db.ChiTietHoaDons.AsNoTracking().Include(x => x.HoaDon).Include(x => x.DichVu).ToListAsync(), "chi-tiet-hoa-don", "Chi tiết hóa đơn", "Các khoản dịch vụ và chi phí trong từng hóa đơn.", x => x.MaChiTiet.ToString(), ("Hóa đơn", x => x.MaHoaDon.ToString()), ("Dịch vụ", x => x.DichVu?.TenDichVu ?? "—"), ("Số lượng", x => x.SoLuong.ToString()), ("Đơn giá", x => x.DonGia.ToString("N0") + " đ"), ("Thành tiền", x => x.ThanhTien.ToString("N0") + " đ")),
             "loai-thanh-toan" => Create(await _db.LoaiThanhToans.AsNoTracking().ToListAsync(), "loai-thanh-toan", "Loại thanh toán", "Các phương thức thanh toán được hỗ trợ.", x => x.MaLoaiTT.ToString(), ("Tên phương thức", x => x.TenLoaiTT)),
             "nhan-vien" => Create(await _db.NhanViens.AsNoTracking().Include(x => x.NguoiDung).ToListAsync(), "nhan-vien", "Nhân viên", "Thông tin nhân sự, tài khoản đăng nhập và trạng thái làm việc.", x => x.MaNhanVien.ToString(), ("Họ tên", x => x.HoTen), ("Tài khoản", x => x.NguoiDung?.TenDangNhap ?? "Chưa liên kết"), ("Chức vụ", x => x.ChucVu ?? "—"), ("Điện thoại", x => x.SoDienThoai ?? "—"), ("Email", x => x.Email ?? "—"), ("Lý do khóa", x => x.LyDoKhoa ?? "—"), ("Trạng thái", x => x.TrangThai ? "Đang làm" : "Ngừng làm")),

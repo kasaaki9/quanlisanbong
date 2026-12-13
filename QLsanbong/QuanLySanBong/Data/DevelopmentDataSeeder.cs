@@ -32,6 +32,21 @@ public static class DevelopmentDataSeeder
 
         await db.SaveChangesAsync();
 
+        var markedCourtDescriptions = await db.SanBongs
+            .Where(court => court.MoTa != null && court.MoTa.StartsWith(Marker))
+            .ToListAsync();
+        foreach (var court in markedCourtDescriptions)
+            court.MoTa = court.MoTa![Marker.Length..].TrimStart();
+        if (markedCourtDescriptions.Count > 0)
+            await db.SaveChangesAsync();
+
+        var markedReviews = await db.DanhGias
+            .Where(review => review.NoiDung != null && review.NoiDung.StartsWith(Marker))
+            .ToListAsync();
+        foreach (var review in markedReviews)
+            review.NoiDung = review.NoiDung![Marker.Length..].TrimStart();
+        if (markedReviews.Count > 0)
+            await db.SaveChangesAsync();
         var courtSamples = new[]
         {
             (Players: 5, Code: "A2", Lat: 10.7781, Lng: 106.7018),
@@ -61,7 +76,7 @@ public static class DevelopmentDataSeeder
             {
                 TenSan = fieldName,
                 MaLoaiSan = fieldType.MaLoaiSan,
-                MoTa = $"{Marker} Sân cỏ nhân tạo, có đèn chiếu sáng buổi tối.",
+                MoTa = "Sân cỏ nhân tạo, có đèn chiếu sáng buổi tối.",
                 HinhAnh = image,
                 DiaChi = "Quận 1, Thành phố Hồ Chí Minh",
                 ViDo = sample.Lat,
@@ -135,23 +150,48 @@ public static class DevelopmentDataSeeder
 
         var customerSeeds = new[]
         {
-            (Username: "demo.khach01", Name: "Nguyễn Minh Anh", Email: "demo.khach01@example.com", Phone: "0912345601"),
-            (Username: "demo.khach02", Name: "Trần Quốc Bảo", Email: "demo.khach02@example.com", Phone: "0912345602"),
-            (Username: "demo.khach03", Name: "Lê Hoàng Nam", Email: "demo.khach03@example.com", Phone: "0912345603"),
-            (Username: "demo.khach04", Name: "Phạm Thu Hà", Email: "demo.khach04@example.com", Phone: "0912345604"),
-            (Username: "demo.khach05", Name: "Đỗ Minh Khang", Email: "demo.khach05@example.com", Phone: "0912345605"),
-            (Username: "demo.khach06", Name: "Võ Gia Huy", Email: "demo.khach06@example.com", Phone: "0912345606"),
-            (Username: "demo.khach07", Name: "Bùi Thanh Tâm", Email: "demo.khach07@example.com", Phone: "0912345607"),
-            (Username: "demo.khach08", Name: "Đặng Ngọc Linh", Email: "demo.khach08@example.com", Phone: "0912345608")
+            (Username: "khach01", Name: "Nguyễn Minh Anh", Email: "khach01@example.com", Phone: "0912345601"),
+            (Username: "khach02", Name: "Trần Quốc Bảo", Email: "khach02@example.com", Phone: "0912345602"),
+            (Username: "khach03", Name: "Lê Hoàng Nam", Email: "khach03@example.com", Phone: "0912345603"),
+            (Username: "khach04", Name: "Phạm Thu Hà", Email: "khach04@example.com", Phone: "0912345604"),
+            (Username: "khach05", Name: "Đỗ Minh Khang", Email: "khach05@example.com", Phone: "0912345605"),
+            (Username: "khach06", Name: "Võ Gia Huy", Email: "khach06@example.com", Phone: "0912345606"),
+            (Username: "khach07", Name: "Bùi Thanh Tâm", Email: "khach07@example.com", Phone: "0912345607"),
+            (Username: "khach08", Name: "Đặng Ngọc Linh", Email: "khach08@example.com", Phone: "0912345608")
         };
         var staffSeeds = new[]
         {
-            (Username: "demo.nhanvien01", Name: "Nguyễn Văn Hùng", Email: "demo.nhanvien01@example.com", Phone: "0923456701", Title: "Quản lý ca"),
-            (Username: "demo.nhanvien02", Name: "Trần Thị Mai", Email: "demo.nhanvien02@example.com", Phone: "0923456702", Title: "Nhân viên sân"),
-            (Username: "demo.nhanvien03", Name: "Lê Quốc Việt", Email: "demo.nhanvien03@example.com", Phone: "0923456703", Title: "Thu ngân"),
-            (Username: "demo.nhanvien04", Name: "Phạm Đức Long", Email: "demo.nhanvien04@example.com", Phone: "0923456704", Title: "Nhân viên sân")
+            (Username: "nhanvien01", Name: "Nguyễn Văn Hùng", Email: "nhanvien01@example.com", Phone: "0923456701", Title: "Quản lý ca"),
+            (Username: "nhanvien02", Name: "Trần Thị Mai", Email: "nhanvien02@example.com", Phone: "0923456702", Title: "Nhân viên sân"),
+            (Username: "nhanvien03", Name: "Lê Quốc Việt", Email: "nhanvien03@example.com", Phone: "0923456703", Title: "Thu ngân"),
+            (Username: "nhanvien04", Name: "Phạm Đức Long", Email: "nhanvien04@example.com", Phone: "0923456704", Title: "Nhân viên sân")
         };
 
+        var legacyDemoAccounts = await db.NguoiDungs
+            .Where(account => account.TenDangNhap.StartsWith("demo.khach") ||
+                              account.TenDangNhap.StartsWith("demo.nhanvien"))
+            .ToListAsync();
+        foreach (var account in legacyDemoAccounts)
+        {
+            account.TenDangNhap = account.TenDangNhap["demo.".Length..];
+            if (account.Email?.StartsWith("demo.", StringComparison.OrdinalIgnoreCase) == true)
+                account.Email = account.Email["demo.".Length..];
+        }
+
+        var legacyDemoCustomers = await db.KhachHangs
+            .Where(customer => customer.Email != null && customer.Email.StartsWith("demo.khach"))
+            .ToListAsync();
+        foreach (var customer in legacyDemoCustomers)
+            customer.Email = customer.Email!["demo.".Length..];
+
+        var legacyDemoEmployees = await db.NhanViens
+            .Where(employee => employee.Email != null && employee.Email.StartsWith("demo.nhanvien"))
+            .ToListAsync();
+        foreach (var employee in legacyDemoEmployees)
+            employee.Email = employee.Email!["demo.".Length..];
+
+        if (legacyDemoAccounts.Count + legacyDemoCustomers.Count + legacyDemoEmployees.Count > 0)
+            await db.SaveChangesAsync();
         var hasher = new PasswordHasher<NguoiDung>();
         var customerAccounts = new List<NguoiDung>();
         foreach (var sample in customerSeeds)
@@ -303,6 +343,25 @@ public static class DevelopmentDataSeeder
 
         await db.SaveChangesAsync();
 
+        var schedulesMissingAttendance = await db.LichLams
+            .Include(schedule => schedule.CaLamViec)
+            .Where(schedule => !db.ChamCongs.Any(attendance => attendance.MaLich == schedule.MaLich))
+            .ToListAsync();
+        foreach (var schedule in schedulesMissingAttendance)
+        {
+            if (schedule.CaLamViec == null) continue;
+            db.ChamCongs.Add(new ChamCong
+            {
+                MaLich = schedule.MaLich,
+                NgayLamDuKien = schedule.NgayLam.Date,
+                GioBatDauDuKien = schedule.CaLamViec.ThoiGianBatDau,
+                GioKetThucDuKien = schedule.CaLamViec.ThoiGianKetThuc,
+                NgayTao = DateTimeOffset.UtcNow
+            });
+        }
+        if (schedulesMissingAttendance.Count > 0)
+            await db.SaveChangesAsync();
+
         var demoCourtCodes = courtSamples.Select(x => $"Sân {x.Players} người ({x.Code})").ToList();
         var demoCourts = await db.SanBongs.Include(x => x.BangGias)
             .Where(x => demoCourtCodes.Contains(x.TenSan)).OrderBy(x => x.TenSan).ToListAsync();
@@ -434,8 +493,7 @@ public static class DevelopmentDataSeeder
             for (var i = 0; i < Math.Min(4, completedBookings.Count); i++)
             {
                 var booking = completedBookings[i].Booking;
-                if (await db.DanhGias.AnyAsync(x => x.NoiDung != null && x.NoiDung.StartsWith(Marker) &&
-                                                    x.MaPhieu == booking.MaPhieu))
+                if (await db.DanhGias.AnyAsync(x => x.MaPhieu == booking.MaPhieu))
                     continue;
                 db.DanhGias.Add(new DanhGia
                 {
@@ -443,7 +501,7 @@ public static class DevelopmentDataSeeder
                     MaSan = booking.MaSan,
                     MaNguoiDung = booking.MaNguoiDungDat!.Value,
                     SoSao = i == 2 ? 4 : 5,
-                    NoiDung = $"{Marker} {reviewTexts[i]}",
+                    NoiDung = reviewTexts[i],
                     NgayDanhGia = booking.NgayDat.AddDays(1)
                 });
             }

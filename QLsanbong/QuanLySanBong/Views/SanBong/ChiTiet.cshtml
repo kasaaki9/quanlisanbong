@@ -6,15 +6,45 @@
     <a class="court-back-link" asp-controller="SanBong" asp-action="Index" asp-route-soNguoi="@Model.SoNguoi"><i class="bi bi-arrow-left"></i> Danh sách sân @Model.SoNguoi người</a>
     <div class="court-detail-hero"><img src="@Model.HinhAnh" alt="@Model.TenSan" /><div class="court-detail-overlay"><span class="eyebrow">@Model.TenLoaiSan · @Model.SoNguoi NGƯỜI</span><h1>@Model.TenSan</h1><p>@(string.IsNullOrWhiteSpace(Model.MoTa) ? "Mặt cỏ nhân tạo, hệ thống đèn phục vụ các trận đấu buổi tối." : Model.MoTa)</p><div class="court-rating-summary"><span class="stars">@for (var i = 1; i <= 5; i++) { <i class="bi @(i <= Math.Round(Model.DiemTrungBinh) ? "bi-star-fill" : "bi-star")"></i> }</span><strong>@(Model.SoDanhGia > 0 ? Model.DiemTrungBinh.ToString("0.0") : "Chưa có")</strong><span>@Model.SoDanhGia đánh giá</span></div></div></div>
     <div class="court-detail-grid">
-        <section class="court-panel slot-panel" id="choose-time"><div class="court-panel-heading"><div><span class="eyebrow">LỊCH SÂN</span><h2>Chọn ngày và khung giờ</h2><p>Mỗi lượt đặt mặc định 90 phút. Khung đã có người đặt sẽ bị khóa.</p></div></div>
-            <form asp-controller="SanBong" asp-action="ChiTiet" method="get" class="court-date-form"><input type="hidden" name="id" value="@Model.MaSan" /><label for="playDate">Ngày chơi</label><input id="playDate" name="ngay" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.NgayChoi.ToString("yyyy-MM-dd")" /><button class="button button-small" type="submit">Xem lịch</button></form>
+        <section class="court-panel slot-panel" id="choose-time"><div class="court-panel-heading"><div><span class="eyebrow">LỊCH SÂN</span><h2>Chọn ngày, thời lượng và giờ bắt đầu</h2><p>Kéo để chọn từ 45 đến 90 phút. Giá từng khung giờ sẽ cập nhật theo thời lượng.</p></div></div>
+            @if (TempData["BookingSelectionError"] is string bookingSelectionError)
+            {
+                <div class="checkout-error" role="alert"><i class="bi bi-exclamation-circle"></i> @bookingSelectionError</div>
+            }
+            <form asp-controller="SanBong" asp-action="ChiTiet" method="get" class="court-date-form" id="courtScheduleForm">
+                <input type="hidden" name="id" value="@Model.MaSan" />
+                <div class="schedule-date-field">
+                    <label for="playDate">Ngày chơi</label>
+                    <input id="playDate" name="ngay" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.NgayChoi.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="schedule-duration-field">
+                    <label for="durationSlider">Thời lượng</label>
+                    <div class="duration-control">
+                        <input id="durationSlider" name="thoiLuongPhut" type="range" min="45" max="90" step="5" value="@Model.ThoiLuongPhut" aria-describedby="durationHelp" />
+                        <div class="duration-meta">
+                            <output id="durationValue" for="durationSlider">@Model.ThoiLuongPhut phút</output>
+                            <span id="durationHelp" class="duration-help">Kéo thanh trượt · giá sân tăng theo thời lượng</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="button button-small schedule-submit" type="submit">Xem lịch</button>
+            </form>
             @if (Model.KhungGios.Count == 0)
             {<div class="slot-empty"><i class="bi bi-calendar-x"></i><span>Chưa có bảng giá/khung giờ cho ngày này.</span></div>}
             else
             {<form asp-controller="SanBong" asp-action="ThanhToan" method="get" class="slot-booking-form" id="slotBookingForm"><input type="hidden" name="maSan" value="@Model.MaSan" /><input type="hidden" name="ngayDat" value="@Model.NgayChoi.ToString("yyyy-MM-dd")" /><input type="hidden" name="gioKetThuc" id="selectedEndTime" value="" /><div class="time-slot-grid">
                 @foreach (var slot in Model.KhungGios)
-                {<label class="time-slot @(slot.ConTrong ? "" : "slot-unavailable")"><input type="radio" name="gioBatDau" value="@slot.BatDau.ToString(@"hh\:mm")" data-end="@slot.KetThuc.ToString(@"hh\:mm")" data-price="@slot.TongTien" @(slot.ConTrong ? "" : "disabled") /><span class="slot-time">@slot.BatDau.ToString(@"hh\:mm") – @slot.KetThuc.ToString(@"hh\:mm")</span><strong>@slot.TongTien.ToString("N0") đ</strong><small>@(slot.ConTrong ? "Còn trống" : "Đã có người đặt")</small></label>}
-            </div><div class="slot-book-footer"><span><i class="bi bi-info-circle"></i> Chọn một khung giờ để tiếp tục.</span><button class="button button-primary" type="submit" id="bookSelectedSlot" disabled>Đặt sân <i class="bi bi-arrow-right"></i></button></div></form>}
+                {
+                    var startText = slot.BatDau.ToString(@"hh\:mm");
+                    var endText = slot.KetThuc.ToString(@"hh\:mm");
+                    <label class="time-slot @(slot.ConTrong ? "" : "slot-unavailable")">
+                        <input type="radio" name="gioBatDau" value="@startText" data-end="@endText" data-hourly-price="@slot.GiaMoiGio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-price="@slot.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)" @(slot.ConTrong ? "" : "disabled") />
+                        <span class="slot-time">@startText – @endText</span>
+                        <strong class="slot-price">@slot.TongTien.ToString("N0") đ</strong>
+                        <small>@(slot.ConTrong ? "Còn trống" : "Đã có người đặt")</small>
+                    </label>
+                }
+            </div><div class="slot-book-footer"><span id="selectedSlotSummary" aria-live="polite"><i class="bi bi-info-circle"></i> Chọn một khung giờ để tiếp tục.</span><button class="button button-primary" type="submit" id="bookSelectedSlot" disabled>Đặt sân <i class="bi bi-arrow-right"></i></button></div></form>}
         </section>
         <aside class="court-panel court-info-panel"><span class="eyebrow">THÔNG TIN SÂN</span><h2>@Model.TenSan</h2><div class="court-info-row"><i class="bi bi-people"></i><span>Quy mô<strong>@Model.SoNguoi người</strong></span></div><div class="court-info-row"><i class="bi bi-geo-alt"></i><span>Địa chỉ<strong>@(Model.DiaChi ?? "Chưa cập nhật")</strong></span></div><div class="court-info-row"><i class="bi bi-lightbulb"></i><span>Tiện ích<strong>Cỏ nhân tạo · Đèn buổi tối</strong></span></div><div class="court-info-row"><i class="bi bi-cash-coin"></i><span>Giá tham khảo<strong>@(Model.GiaTu.HasValue ? Model.GiaTu.Value.ToString("N0") + " đ/giờ" : "Liên hệ")</strong></span></div><a class="court-help-link" href="tel:0909123456"><i class="bi bi-headset"></i> Cần hỗ trợ? 0909 123 456</a></aside>
     </div>
@@ -31,11 +61,9 @@
     </section>
 </section>
 @section Scripts {
-    <script>
-        const slotRadios = document.querySelectorAll('input[name="gioBatDau"]');
-        const endTime = document.getElementById('selectedEndTime');
-        const bookButton = document.getElementById('bookSelectedSlot');
-        slotRadios.forEach(radio => radio.addEventListener('change', () => { endTime.value = radio.dataset.end; bookButton.disabled = false; }));
-    </script>
+    <script src="~/js/booking-duration.js" asp-append-version="true"></script>
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/court-duration.css" asp-append-version="true" />
 }
 

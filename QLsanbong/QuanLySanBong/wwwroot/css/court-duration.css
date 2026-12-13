@@ -1,0 +1,213 @@
+.slot-panel {
+    container-name: court-schedule;
+    container-type: inline-size;
+}
+
+.court-date-form {
+    display: grid;
+    grid-template-columns: minmax(130px, .8fr) minmax(0, 1.45fr) auto;
+    align-items: end;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+}
+
+.schedule-date-field,
+.schedule-duration-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.court-date-form label {
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.court-date-form .schedule-date-field input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    margin: 0;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 10px;
+}
+
+.court-date-form input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(.7);
+}
+
+.duration-control {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.duration-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.duration-control output {
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: color .2s, transform .2s;
+}
+
+.duration-help {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 8px;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.court-date-form input[type="range"] {
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: grab;
+    touch-action: pan-y;
+}
+
+.court-date-form input[type="range"]:active {
+    cursor: grabbing;
+}
+
+.court-date-form input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px;
+    border: 1px solid color-mix(in srgb, var(--green) 24%, var(--line));
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--green) 0%, var(--green) var(--range-progress, 33.333%), color-mix(in srgb, var(--green) 16%, var(--surface)) var(--range-progress, 33.333%), color-mix(in srgb, var(--green) 16%, var(--surface)) 100%);
+}
+
+.court-date-form input[type="range"]::-moz-range-track {
+    height: 8px;
+    border: 1px solid color-mix(in srgb, var(--green) 24%, var(--line));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--green) 16%, var(--surface));
+}
+
+.court-date-form input[type="range"]::-moz-range-progress {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--green);
+}
+
+.court-date-form input[type="range"]::-webkit-slider-thumb {
+    width: 44px;
+    height: 44px;
+    margin-top: -18px;
+    border: 0;
+    background: url("/images/football-slider.svg?v=4") center / contain no-repeat;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: transform .18s ease, background-image .12s ease;
+}
+
+.court-date-form input[type="range"]::-moz-range-thumb {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: url("/images/football-slider.svg?v=4") center / contain no-repeat;
+    transition: transform .18s ease, background-image .12s ease;
+}
+
+.duration-control.is-dragging:not(.is-max) input[type="range"]::-webkit-slider-thumb {
+    animation: soccer-ball-roll .42s linear infinite;
+    transform-origin: center;
+}
+
+.duration-control.is-dragging:not(.is-max) input[type="range"]::-moz-range-thumb {
+    animation: soccer-ball-roll .42s linear infinite;
+    transform-origin: center;
+}
+
+@keyframes soccer-ball-roll {
+    to { transform: rotate(360deg); }
+}
+
+.duration-control.is-max output {
+    color: #f5c85c;
+    transform: scale(1.04);
+}
+
+.duration-control.is-max input[type="range"]::-webkit-slider-thumb {
+    background-image: url("/images/trophy-slider.svg?v=2");
+}
+
+.duration-control.is-max input[type="range"]::-moz-range-thumb {
+    background-image: url("/images/trophy-slider.svg?v=2");
+}
+
+.schedule-submit {
+    align-self: end;
+    min-height: 38px;
+    white-space: nowrap;
+}
+
+.slot-price.price-tick {
+    animation: slot-price-tick .24s cubic-bezier(.2,.7,.2,1);
+}
+
+@keyframes slot-price-tick {
+    0% { transform: translateY(3px) scale(.96); opacity: .45; }
+    70% { transform: translateY(-1px) scale(1.04); }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@container court-schedule (max-width: 560px) {
+    .court-date-form {
+        grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    }
+
+    .schedule-submit {
+        grid-column: 1 / -1;
+        justify-self: end;
+    }
+}
+
+@container court-schedule (max-width: 380px) {
+    .court-date-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .schedule-submit {
+        grid-column: auto;
+        justify-self: stretch;
+    }
+
+    .duration-help {
+        max-width: 135px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .slot-price.price-tick { animation: none; }
+    .duration-control output { transition: none; }
+    .duration-control.is-dragging input[type="range"]::-webkit-slider-thumb,
+    .duration-control.is-dragging input[type="range"]::-moz-range-thumb { animation: none; }
+}

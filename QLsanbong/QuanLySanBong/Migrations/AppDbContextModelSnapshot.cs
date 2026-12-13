@@ -86,6 +86,104 @@ namespace QuanLySanBong.Migrations
                     b.ToTable("CaLamViecs");
                 });
 
+            modelBuilder.Entity("QuanLySanBong.Models.ChamCong", b =>
+                {
+                    b.Property<int>("MaChamCong")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaChamCong"));
+
+                    b.Property<DateTimeOffset?>("ChinhSuaLuc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DiemDanhLuc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("DiemDanhVang")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("DuyetTangCaLuc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("GhiChuChinhSua")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("GhiChuDiemDanh")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("GhiChuQuanLy")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<TimeSpan>("GioBatDauDuKien")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("GioKetThucDuKien")
+                        .HasColumnType("time");
+
+                    b.Property<DateTimeOffset?>("GioRa")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("GioVao")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LyDoTangCa")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("MaLich")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaNguoiChinhSua")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaNguoiDiemDanh")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaNguoiDuyetTangCa")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("NgayLamDuKien")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("NgayTao")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("PhutTangCaDuyet")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PhutTangCaYeuCau")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TrangThaiTangCa")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("MaChamCong");
+
+                    b.HasIndex("MaLich")
+                        .IsUnique();
+
+                    b.HasIndex("MaNguoiChinhSua");
+
+                    b.HasIndex("MaNguoiDiemDanh");
+
+                    b.HasIndex("MaNguoiDuyetTangCa");
+
+                    b.ToTable("ChamCongs", t =>
+                        {
+                            t.HasCheckConstraint("CK_ChamCongs_ClockOrder", "[GioVao] IS NULL OR [GioRa] IS NULL OR [GioRa] >= [GioVao]");
+
+                            t.HasCheckConstraint("CK_ChamCongs_OvertimeMinutes", "[PhutTangCaYeuCau] >= 0 AND ([PhutTangCaDuyet] IS NULL OR ([PhutTangCaDuyet] >= 0 AND [PhutTangCaDuyet] <= [PhutTangCaYeuCau]))");
+
+                            t.HasCheckConstraint("CK_ChamCongs_RollCallAbsence", "[DiemDanhVang] = 0 OR ([GioVao] IS NULL AND [DiemDanhLuc] IS NOT NULL AND [MaNguoiDiemDanh] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("QuanLySanBong.Models.ChiTietHoaDon", b =>
                 {
                     b.Property<int>("MaChiTiet")
@@ -236,9 +334,35 @@ namespace QuanLySanBong.Migrations
                     b.Property<DateTime>("NgayLap")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("PayOSCheckoutUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<long?>("PayOSOrderCode")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PayOSPaymentLinkId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PayOSReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("PhuongThucThanhToan")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SePayReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("SePayTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SePayTransferCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<decimal>("TongCong")
                         .HasColumnType("decimal(18,2)");
@@ -258,6 +382,18 @@ namespace QuanLySanBong.Migrations
 
                     b.HasIndex("MaPhieu")
                         .IsUnique();
+
+                    b.HasIndex("PayOSOrderCode")
+                        .IsUnique()
+                        .HasFilter("[PayOSOrderCode] IS NOT NULL");
+
+                    b.HasIndex("SePayTransactionId")
+                        .IsUnique()
+                        .HasFilter("[SePayTransactionId] IS NOT NULL");
+
+                    b.HasIndex("SePayTransferCode")
+                        .IsUnique()
+                        .HasFilter("[SePayTransferCode] IS NOT NULL");
 
                     b.ToTable("HoaDons");
                 });
@@ -728,6 +864,38 @@ namespace QuanLySanBong.Migrations
                     b.Navigation("NhanVien");
                 });
 
+            modelBuilder.Entity("QuanLySanBong.Models.ChamCong", b =>
+                {
+                    b.HasOne("QuanLySanBong.Models.LichLam", "LichLam")
+                        .WithOne("ChamCong")
+                        .HasForeignKey("QuanLySanBong.Models.ChamCong", "MaLich")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QuanLySanBong.Models.NguoiDung", "NguoiChinhSua")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiChinhSua")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QuanLySanBong.Models.NguoiDung", "NguoiDiemDanh")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiDiemDanh")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QuanLySanBong.Models.NguoiDung", "NguoiDuyetTangCa")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiDuyetTangCa")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("LichLam");
+
+                    b.Navigation("NguoiChinhSua");
+
+                    b.Navigation("NguoiDiemDanh");
+
+                    b.Navigation("NguoiDuyetTangCa");
+                });
+
             modelBuilder.Entity("QuanLySanBong.Models.ChiTietHoaDon", b =>
                 {
                     b.HasOne("QuanLySanBong.Models.DichVu", "DichVu")
@@ -966,6 +1134,11 @@ namespace QuanLySanBong.Migrations
             modelBuilder.Entity("QuanLySanBong.Models.KhachHang", b =>
                 {
                     b.Navigation("PhieuDatSans");
+                });
+
+            modelBuilder.Entity("QuanLySanBong.Models.LichLam", b =>
+                {
+                    b.Navigation("ChamCong");
                 });
 
             modelBuilder.Entity("QuanLySanBong.Models.LoaiSan", b =>

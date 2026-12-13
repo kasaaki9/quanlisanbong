@@ -117,6 +117,12 @@ public partial class AdminController
             foreach (var error in validation)
                 ModelState.AddModelError("", error.ErrorMessage ?? "Dữ liệu chưa hợp lệ.");
 
+        if (entity is LichLam newSchedule)
+        {
+            var scheduleError = await ValidateShiftScheduleAsync(newSchedule);
+            if (scheduleError != null) ModelState.AddModelError("", scheduleError);
+        }
+
         if (entity is NhanVien employeeWithAccount && employeeWithAccount.MaNguoiDung.HasValue)
         {
             var linkedRole = await _db.NguoiDungs.Include(account => account.VaiTro)
@@ -161,6 +167,13 @@ public partial class AdminController
 
             _db.Add(entity);
             await _db.SaveChangesAsync();
+            if (entity is LichLam newScheduleWithId)
+            {
+                var assignedShift = await _db.CaLamViecs.AsNoTracking()
+                    .FirstAsync(x => x.MaCa == newScheduleWithId.MaCa);
+                _db.ChamCongs.Add(CreateScheduleAttendance(newScheduleWithId, assignedShift));
+                await _db.SaveChangesAsync();
+            }
             if (entity is NguoiDung newAccount)
             {
                 var roleName = await _db.VaiTros.AsNoTracking()

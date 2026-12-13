@@ -1,5 +1,8 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
+using System.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
@@ -15,11 +18,15 @@ namespace QuanLySanBong.Controllers
     public class AccountController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly PayOSPaymentService _payOS;
+        private readonly SePayPaymentService _sePay;
         private readonly PasswordHasher<NguoiDung> _passwordHasher = new();
 
-        public AccountController(AppDbContext context)
+        public AccountController(AppDbContext context, PayOSPaymentService payOS, SePayPaymentService sePay)
         {
             _context = context;
+            _payOS = payOS;
+            _sePay = sePay;
         }
 
         [HttpGet]
@@ -235,9 +242,9 @@ namespace QuanLySanBong.Controllers
             var invoice = await LoadInvoiceForCustomerAsync(id);
             if (invoice == null) return NotFound();
             if (!InvoiceBelongsToAccount(invoice, account)) return Forbid();
-            if (invoice.PhieuDatSan?.TrangThai != "Đã hoàn thành")
+            if (invoice.PhieuDatSan?.TrangThai is not ("Đã xác nhận" or "Đã hoàn thành"))
             {
-                TempData["ProfileError"] = "Bạn chỉ có thể thanh toán sau khi trận đấu được đánh dấu hoàn tất.";
+                TempData["ProfileError"] = "Phiếu đặt sân cần được nhân viên xác nhận trước khi thanh toán.";
                 return RedirectToAction(nameof(Profile));
             }
             if (invoice.TrangThai)
@@ -246,7 +253,21 @@ namespace QuanLySanBong.Controllers
                 return RedirectToAction(nameof(Profile));
             }
 
-            return View(CreatePaymentViewModel(invoice));
+            return View(CreatePaymentViewModel(invoice, _sePay));
+        }
+
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> KiemTraThanhToan(int id)
+        {
+            var account = await GetActiveCustomerAccountAsync();
+            if (account == null) return Forbid();
+
+            var invoice = await LoadInvoiceForCustomerAsync(id);
+            if (invoice == null) return NotFound();
+            if (!InvoiceBelongsToAccount(invoice, account)) return Forbid();
+
+            return Json(new { paid = invoice.TrangThai });
         }
 
         [Authorize]
@@ -261,9 +282,9 @@ namespace QuanLySanBong.Controllers
             var invoice = await LoadInvoiceForCustomerAsync(id);
             if (invoice == null) return NotFound();
             if (!InvoiceBelongsToAccount(invoice, account)) return Forbid();
-            if (invoice.PhieuDatSan?.TrangThai != "Đã hoàn thành")
+            if (invoice.PhieuDatSan?.TrangThai is not ("Đã xác nhận" or "Đã hoàn thành"))
             {
-                TempData["ProfileError"] = "Phiếu đặt sân chưa được xác nhận hoàn tất.";
+                TempData["ProfileError"] = "Phiếu đặt sân chưa được nhân viên xác nhận.";
                 return RedirectToAction(nameof(Profile));
             }
             if (invoice.TrangThai)
@@ -271,11 +292,83 @@ namespace QuanLySanBong.Controllers
                 TempData["ProfileSuccess"] = "Hóa đơn này đã được thanh toán.";
                 return RedirectToAction(nameof(Profile));
             }
+            if (!string.IsNullOrWhiteSpace(invoice.PhuongThucThanhToan) &&
+                invoice.PhuongThucThanhToan != paymentMethod &&
+                !(invoice.PhuongThucThanhToan == "Tiền mặt" && paymentMethod == "Chuyển khoản"))
+            {
+                TempData["ProfileError"] = "Bạn đã chọn phương thức thanh toán khác. Hãy liên hệ nhân viên nếu cần đổi.";
+                return RedirectToAction(nameof(ThanhToanHoaDon), new { id });
+            }
 
-            invoice.PhuongThucThanhToan = paymentMethod;
-            _context.LichSus.Add(ActivityLogService.Create(account.MaNguoiDung, "Yêu cầu thanh toán hóa đơn",
-                $"Khách hàng {account.HoTen} gửi yêu cầu thanh toán hóa đơn #{invoice.MaHoaDon} bằng {paymentMethod}, số tiền {invoice.TongCong:N0} đ.",
-                fieldId: invoice.PhieuDatSan?.MaSan, bookingId: invoice.MaPhieu, invoiceId: invoice.MaHoaDon));
+            if (paymentMethod == "Chuyển khoản")
+            {
+                // QR generation only needs the receiving bank account. Webhook credentials
+                // are optional here and are only needed for automatic payment confirmation.
+                if (!_sePay.CanCreateQr)
+                {
+                    TempData["ProfileError"] = "Chưa có SePay:BankName hoặc SePay:AccountNumber trong appsettings.json. Điền mã/tên ngân hàng và số tài khoản nhận tiền để tạo QR; khóa webhook không bắt buộc để tạo QR.";
+                    return RedirectToAction(nameof(ThanhToanHoaDon), new { id });
+                }
+                if (invoice.TongCong != decimal.Truncate(invoice.TongCong) || invoice.TongCong <= 0)
+                {
+                    TempData["ProfileError"] = "Số tiền hóa đơn không hợp lệ để tạo mã QR.";
+                    return RedirectToAction(nameof(ThanhToanHoaDon), new { id });
+                }
+
+                if (invoice.PhuongThucThanhToan == "Chuyển khoản" && !string.IsNullOrWhiteSpace(invoice.SePayTransferCode))
+                    return RedirectToAction(nameof(ThanhToanHoaDon), new { id });
+
+                var transferCode = await GenerateSePayTransferCodeAsync();
+                try
+                {
+                    _ = _sePay.BuildQrImageUrl(invoice.TongCong, transferCode);
+                    invoice.SePayTransferCode = transferCode;
+                    invoice.PhuongThucThanhToan = "Chuyển khoản";
+                    _context.LichSus.Add(ActivityLogService.Create(
+                        account.MaNguoiDung,
+                        "Tạo mã QR SePay",
+                        $"Khách hàng tạo mã QR SePay cho hóa đơn #{invoice.MaHoaDon}, số tiền {invoice.TongCong:N0} đ.",
+                        fieldId: invoice.PhieuDatSan?.MaSan,
+                        bookingId: invoice.MaPhieu,
+                        invoiceId: invoice.MaHoaDon));
+                    _context.ThongBaos.Add(new ThongBao
+                    {
+                        MaNguoiDung = account.MaNguoiDung,
+                        NgayGui = DateTime.Now,
+                        TrangThai = false,
+                        NoiDung = $"Hóa đơn #{invoice.MaHoaDon}: mã QR chuyển khoản đã sẵn sàng. Sau khi SePay xác nhận giao dịch, hóa đơn sẽ tự cập nhật."
+                    });
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction(nameof(ThanhToanHoaDon), new { id });
+                }
+                catch (InvalidOperationException exception)
+                {
+                    TempData["ProfileError"] = exception.Message;
+                    return RedirectToAction(nameof(ThanhToanHoaDon), new { id });
+                }
+            }
+
+            if (invoice.PhuongThucThanhToan == "Tiền mặt")
+            {
+                TempData["ProfileSuccess"] = "Đã ghi nhận lựa chọn tiền mặt. Nhân viên sẽ xác nhận sau khi nhận tiền.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            invoice.PhuongThucThanhToan = "Tiền mặt";
+            _context.LichSus.Add(ActivityLogService.Create(
+                account.MaNguoiDung,
+                "Chọn thanh toán tiền mặt",
+                $"Khách hàng {account.HoTen} chọn thanh toán tiền mặt cho hóa đơn #{invoice.MaHoaDon}, số tiền {invoice.TongCong:N0} đ.",
+                fieldId: invoice.PhieuDatSan?.MaSan,
+                bookingId: invoice.MaPhieu,
+                invoiceId: invoice.MaHoaDon));
+            _context.ThongBaos.Add(new ThongBao
+            {
+                MaNguoiDung = account.MaNguoiDung,
+                NgayGui = DateTime.Now,
+                TrangThai = false,
+                NoiDung = $"Đã ghi nhận bạn chọn tiền mặt cho hóa đơn #{invoice.MaHoaDon}. Nhân viên sẽ xác nhận sau khi thu tiền."
+            });
 
             var staffRoles = new[] { "Admin", "Super Admin", "Quản trị viên", "Quản lý sân", "Nhân viên", "Nhân viên thu ngân" };
             var staffAccounts = await _context.NguoiDungs.Include(x => x.VaiTro)
@@ -288,12 +381,274 @@ namespace QuanLySanBong.Controllers
                     MaNguoiDung = staffId,
                     NgayGui = DateTime.Now,
                     TrangThai = false,
-                    NoiDung = $"Khách hàng {account.HoTen} đã gửi yêu cầu thanh toán hóa đơn #{invoice.MaHoaDon} bằng {paymentMethod} ({invoice.TongCong:N0} đ). Hãy kiểm tra và xác nhận khi đã nhận tiền."
+                    NoiDung = $"Khách {account.HoTen} chọn tiền mặt cho hóa đơn #{invoice.MaHoaDon} ({invoice.TongCong:N0} đ). Xác nhận sau khi đã thu tiền."
                 });
 
             await _context.SaveChangesAsync();
-            TempData["ProfileSuccess"] = $"Đã gửi yêu cầu thanh toán hóa đơn #{invoice.MaHoaDon}. Nhân viên sẽ xác nhận sau khi nhận tiền.";
+            TempData["ProfileSuccess"] = $"Đã ghi nhận chọn tiền mặt cho hóa đơn #{invoice.MaHoaDon}. Nhân viên sẽ xác nhận sau khi thu tiền.";
             return RedirectToAction(nameof(Profile));
+        }
+
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> PayOSReturn(int id)
+        {
+            var account = await GetActiveCustomerAccountAsync();
+            if (account == null) return Forbid();
+            var invoice = await LoadInvoiceForCustomerAsync(id);
+            if (invoice == null) return NotFound();
+            if (!InvoiceBelongsToAccount(invoice, account)) return Forbid();
+
+            TempData["ProfileSuccess"] = invoice.TrangThai
+                ? $"PayOS đã xác nhận hóa đơn #{invoice.MaHoaDon} đã thanh toán."
+                : $"Đã quay lại từ PayOS. Hệ thống sẽ cập nhật hóa đơn #{invoice.MaHoaDon} khi nhận xác nhận bảo mật từ PayOS.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> PayOSCancel(int id)
+        {
+            var account = await GetActiveCustomerAccountAsync();
+            if (account == null) return Forbid();
+            var invoice = await LoadInvoiceForCustomerAsync(id);
+            if (invoice == null) return NotFound();
+            if (!InvoiceBelongsToAccount(invoice, account)) return Forbid();
+
+            TempData["ProfileError"] = invoice.TrangThai
+                ? $"Hóa đơn #{invoice.MaHoaDon} đã được thanh toán."
+                : $"Bạn đã rời trang PayOS trước khi hoàn tất hóa đơn #{invoice.MaHoaDon}. Bạn có thể tiếp tục từ hồ sơ.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [IgnoreAntiforgeryToken]
+        public async Task<IActionResult> PayOSWebhook([FromBody] PayOSWebhookEnvelope payload)
+        {
+            if (payload == null || payload.Data.ValueKind != System.Text.Json.JsonValueKind.Object ||
+                !_payOS.VerifyWebhook(payload.Data, payload.Signature))
+                return Unauthorized();
+
+            if (!payload.Success || payload.Code != "00") return Ok();
+
+            var data = payload.Data;
+            if (!data.TryGetProperty("orderCode", out var orderCodeElement) ||
+                !orderCodeElement.TryGetInt64(out var orderCode) ||
+                !data.TryGetProperty("amount", out var amountElement) ||
+                !amountElement.TryGetInt64(out var paidAmount))
+                return BadRequest();
+
+            if (data.TryGetProperty("code", out var paymentCode) && paymentCode.GetString() != "00")
+                return Ok();
+            if (data.TryGetProperty("currency", out var currency) &&
+                !string.Equals(currency.GetString(), "VND", StringComparison.OrdinalIgnoreCase))
+                return BadRequest();
+
+            var reference = data.TryGetProperty("reference", out var referenceElement)
+                ? referenceElement.GetString()
+                : null;
+            var paymentLinkId = data.TryGetProperty("paymentLinkId", out var paymentLinkElement)
+                ? paymentLinkElement.GetString()
+                : null;
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var invoice = await _context.HoaDons.AsNoTracking()
+                .Include(x => x.PhieuDatSan).ThenInclude(x => x!.KhachHang)
+                .Include(x => x.PhieuDatSan).ThenInclude(x => x!.NguoiDungDat)
+                .FirstOrDefaultAsync(x => x.PayOSOrderCode == orderCode);
+            if (invoice == null || invoice.TrangThai)
+            {
+                await transaction.RollbackAsync();
+                return Ok();
+            }
+
+            if (invoice.PhuongThucThanhToan != "Chuyển khoản" ||
+                invoice.PayOSPaymentLinkId != paymentLinkId ||
+                invoice.PhieuDatSan?.TrangThai is not ("Đã xác nhận" or "Đã hoàn thành") ||
+                invoice.TongCong != decimal.Truncate(invoice.TongCong) ||
+                decimal.ToInt64(invoice.TongCong) != paidAmount)
+            {
+                await transaction.RollbackAsync();
+                return BadRequest();
+            }
+
+            var updated = await _context.HoaDons
+                .Where(x => x.MaHoaDon == invoice.MaHoaDon && x.PayOSOrderCode == orderCode && !x.TrangThai)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.TrangThai, true)
+                    .SetProperty(x => x.PhuongThucThanhToan, "Chuyển khoản")
+                    .SetProperty(x => x.PayOSReference, reference));
+            if (updated == 0)
+            {
+                await transaction.RollbackAsync();
+                return Ok();
+            }
+
+            var booking = invoice.PhieuDatSan!;
+            var payerAccountId = booking.MaNguoiDungDat;
+            if (!payerAccountId.HasValue && booking.KhachHang != null)
+            {
+                var email = booking.KhachHang.Email;
+                var phone = booking.KhachHang.SoDienThoai;
+                payerAccountId = await _context.NguoiDungs.AsNoTracking()
+                    .Where(user => (!string.IsNullOrWhiteSpace(email) && user.Email == email) ||
+                                   (!string.IsNullOrWhiteSpace(phone) && user.SoDienThoai == phone))
+                    .Select(user => (int?)user.MaNguoiDung)
+                    .FirstOrDefaultAsync();
+            }
+
+            if (payerAccountId.HasValue)
+            {
+                var paymentTypeId = await _context.LoaiThanhToans.AsNoTracking()
+                    .Where(type => type.TenLoaiTT == "Chuyển khoản")
+                    .Select(type => (int?)type.MaLoaiTT)
+                    .FirstOrDefaultAsync();
+                _context.LichSus.Add(ActivityLogService.Create(
+                    payerAccountId.Value,
+                    "PayOS xác nhận thanh toán",
+                    $"PayOS xác nhận hóa đơn #{invoice.MaHoaDon} đã thanh toán {invoice.TongCong:N0} đ. Mã giao dịch: {reference ?? "—"}.",
+                    paymentTypeId,
+                    booking.MaSan,
+                    booking.MaPhieu,
+                    invoice.MaHoaDon));
+                _context.ThongBaos.Add(new ThongBao
+                {
+                    MaNguoiDung = payerAccountId.Value,
+                    NgayGui = DateTime.Now,
+                    TrangThai = false,
+                    NoiDung = $"PayOS đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán thành công ({invoice.TongCong:N0} đ)."
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return Ok(new { error = 0, message = "success" });
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [IgnoreAntiforgeryToken]
+        public async Task<IActionResult> SePayWebhook([FromBody] SePayWebhookPayload? payload)
+        {
+            if (!_sePay.VerifyWebhookAuthorization(Request.Headers["Authorization"].ToString()))
+                return Unauthorized(new { success = false, message = "Invalid webhook authorization." });
+            if (payload == null || payload.Id <= 0)
+                return BadRequest(new { success = false, message = "Invalid transaction payload." });
+
+            if (!string.Equals(payload.TransferType, "in", StringComparison.OrdinalIgnoreCase))
+                return Ok(new { success = true });
+            if (!_sePay.IsReceivingAccount(payload.AccountNumber))
+                return Unauthorized(new { success = false, message = "Unexpected receiving account." });
+
+            var transferCode = SePayPaymentService.FindTransferCode(payload.Code, payload.Content);
+            if (transferCode == null)
+                return Ok(new { success = true });
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            if (await _context.HoaDons.AnyAsync(x => x.SePayTransactionId == payload.Id))
+            {
+                await transaction.RollbackAsync();
+                return Ok(new { success = true });
+            }
+
+            var invoice = await _context.HoaDons
+                .Include(x => x.PhieuDatSan).ThenInclude(x => x!.KhachHang)
+                .Include(x => x.PhieuDatSan).ThenInclude(x => x!.NguoiDungDat)
+                .FirstOrDefaultAsync(x => x.SePayTransferCode == transferCode);
+            if (invoice == null || invoice.TrangThai)
+            {
+                await transaction.RollbackAsync();
+                return Ok(new { success = true });
+            }
+
+            if (invoice.PhuongThucThanhToan != "Chuyển khoản" ||
+                invoice.PhieuDatSan?.TrangThai is not ("Đã xác nhận" or "Đã hoàn thành") ||
+                invoice.TongCong != decimal.Truncate(invoice.TongCong) ||
+                payload.TransferAmount != invoice.TongCong)
+            {
+                await transaction.RollbackAsync();
+                return BadRequest(new { success = false, message = "Transaction does not match the invoice." });
+            }
+
+            invoice.TrangThai = true;
+            invoice.SePayTransactionId = payload.Id;
+            invoice.SePayReference = payload.ReferenceCode;
+            var booking = invoice.PhieuDatSan!;
+            var payerAccountId = booking.MaNguoiDungDat;
+            if (!payerAccountId.HasValue && booking.KhachHang != null)
+            {
+                var email = booking.KhachHang.Email;
+                var phone = booking.KhachHang.SoDienThoai;
+                payerAccountId = await _context.NguoiDungs.AsNoTracking()
+                    .Where(user => (!string.IsNullOrWhiteSpace(email) && user.Email == email) ||
+                                   (!string.IsNullOrWhiteSpace(phone) && user.SoDienThoai == phone))
+                    .Select(user => (int?)user.MaNguoiDung)
+                    .FirstOrDefaultAsync();
+            }
+
+            if (payerAccountId.HasValue)
+            {
+                var paymentTypeId = await _context.LoaiThanhToans.AsNoTracking()
+                    .Where(type => type.TenLoaiTT == "Chuyển khoản")
+                    .Select(type => (int?)type.MaLoaiTT)
+                    .FirstOrDefaultAsync();
+                _context.LichSus.Add(ActivityLogService.Create(
+                    payerAccountId.Value,
+                    "SePay xác nhận thanh toán",
+                    $"SePay xác nhận hóa đơn #{invoice.MaHoaDon} đã thanh toán {invoice.TongCong:N0} đ. Mã giao dịch: {payload.ReferenceCode ?? payload.Id.ToString()}.",
+                    paymentTypeId,
+                    booking.MaSan,
+                    booking.MaPhieu,
+                    invoice.MaHoaDon));
+                _context.ThongBaos.Add(new ThongBao
+                {
+                    MaNguoiDung = payerAccountId.Value,
+                    NgayGui = DateTime.Now,
+                    TrangThai = false,
+                    NoiDung = $"SePay đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán thành công ({invoice.TongCong:N0} đ)."
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return Ok(new { success = true });
+        }
+
+        private async Task<string> GenerateSePayTransferCodeAsync()
+        {
+            string transferCode;
+            do
+            {
+                transferCode = SePayPaymentService.CreateTransferCode();
+            } while (await _context.HoaDons.AnyAsync(x => x.SePayTransferCode == transferCode));
+
+            return transferCode;
+        }
+
+        private async Task<int> GeneratePayOSOrderCodeAsync()
+        {
+            int orderCode;
+            do
+            {
+                orderCode = RandomNumberGenerator.GetInt32(100_000_000, int.MaxValue);
+            } while (await _context.HoaDons.AnyAsync(x => x.PayOSOrderCode == orderCode));
+
+            return orderCode;
+        }
+
+        private static string CreatePayOSDescription(int invoiceId)
+        {
+            const string alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            var value = (uint)invoiceId;
+            var encoded = new StringBuilder();
+            do
+            {
+                encoded.Insert(0, alphabet[(int)(value % 36)]);
+                value /= 36;
+            } while (value > 0);
+
+            return "H" + encoded;
         }
 
         private async Task<NguoiDung?> GetActiveCustomerAccountAsync()
@@ -321,7 +676,7 @@ namespace QuanLySanBong.Controllers
                 (!string.IsNullOrWhiteSpace(account.SoDienThoai) && customer?.SoDienThoai == account.SoDienThoai));
         }
 
-        private static ThanhToanHoaDonViewModel CreatePaymentViewModel(HoaDon invoice)
+        private static ThanhToanHoaDonViewModel CreatePaymentViewModel(HoaDon invoice, SePayPaymentService sePay)
         {
             var booking = invoice.PhieuDatSan!;
             return new ThanhToanHoaDonViewModel
@@ -336,6 +691,14 @@ namespace QuanLySanBong.Controllers
                 TongTienDichVu = invoice.TongTienDichVu,
                 TongCong = invoice.TongCong,
                 PhuongThucDaChon = invoice.PhuongThucThanhToan,
+                SePayTransferCode = invoice.SePayTransferCode,
+                SePayQrImageUrl = invoice.SePayTransferCode != null && sePay.CanCreateQr
+                    ? sePay.BuildQrImageUrl(invoice.TongCong, invoice.SePayTransferCode)
+                    : null,
+                SePayBankName = sePay.BankName,
+                SePayAccountNumber = sePay.AccountNumber,
+                SePayAccountHolder = sePay.AccountHolder,
+                SePayReady = sePay.IsReady,
                 DichVu = invoice.ChiTietHoaDons.Select(line => new ProfileBookingServiceViewModel
                 {
                     TenDichVu = line.DichVu?.TenDichVu ?? "Dịch vụ",
