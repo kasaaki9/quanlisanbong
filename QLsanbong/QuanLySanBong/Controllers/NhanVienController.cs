@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
 using QuanLySanBong.Services;
+using QuanLySanBong.Utilities;
 using QuanLySanBong.ViewModels;
 
 namespace QuanLySanBong.Controllers;
@@ -16,7 +17,12 @@ public class NhanVienController : Controller
 {
     private static readonly TimeSpan BookingDuration = TimeSpan.FromMinutes(90);
     private readonly AppDbContext _db;
-    public NhanVienController(AppDbContext db) => _db = db;
+    private readonly BookingAvailabilityService _availability;
+    public NhanVienController(AppDbContext db, BookingAvailabilityService availability)
+    {
+        _db = db;
+        _availability = availability;
+    }
 
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -129,7 +135,8 @@ public class NhanVienController : Controller
             return await RebuildViewAsync();
 
         var bookingDate = model.NgayDat.Date;
-        if (bookingDate < DateTime.Today || (bookingDate == DateTime.Today && model.GioBatDau <= DateTime.Now.TimeOfDay))
+        var businessNow = BookingAvailabilityService.BusinessNow;
+        if (bookingDate < businessNow.Date || (bookingDate == businessNow.Date && model.GioBatDau <= businessNow.TimeOfDay))
             ModelState.AddModelError(string.Empty, "Thời gian đặt sân phải ở hiện tại hoặc trong tương lai.");
         if (model.GioKetThuc - model.GioBatDau != BookingDuration)
             ModelState.AddModelError(string.Empty, "Mỗi phiếu đặt sân có thời lượng 90 phút.");
@@ -146,29 +153,24 @@ public class NhanVienController : Controller
         if (field == null)
             ModelState.AddModelError(nameof(model.MaSan), "Vui lòng chọn sân đang hoạt động.");
 
-        BangGia? rate = null;
+        BookingAvailabilityResult? availability = null;
         if (field != null && model.GioKetThuc - model.GioBatDau == BookingDuration)
         {
-            var dayType = bookingDate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "Cuối tuần" : "Ngày thường";
-            var rates = await _db.BangGias.AsNoTracking().Where(x => x.MaSan == field.MaSan).ToListAsync();
-            rate = rates.Where(x => x.GioBatDau <= model.GioBatDau && x.GioKetThuc >= model.GioKetThuc &&
-                    (string.IsNullOrWhiteSpace(x.LoaiNgay) || x.LoaiNgay == "Tất cả" || x.LoaiNgay == dayType))
-                .OrderByDescending(x => x.LoaiNgay == dayType).FirstOrDefault();
-
-            if (rate == null)
-                ModelState.AddModelError(string.Empty, "Không có bảng giá áp dụng cho sân và khung giờ đã chọn.");
-            else if ((model.GioBatDau - rate.GioBatDau).Ticks % BookingDuration.Ticks != 0)
-                ModelState.AddModelError(string.Empty, "Giờ bắt đầu cần nằm đúng khung 90 phút theo bảng giá.");
-
-            var hasConflict = await _db.PhieuDatSans.AnyAsync(x => x.MaSan == field.MaSan &&
-                x.NgayDat == bookingDate && !x.TrangThai.Contains("hủy") &&
-                x.GioBatDau < model.GioKetThuc && x.GioKetThuc > model.GioBatDau);
-            if (hasConflict)
-                ModelState.AddModelError(string.Empty, "Sân đã có phiếu đặt trùng khung giờ.");
+            availability = await _availability.CheckAsync(field.MaSan, bookingDate, model.GioBatDau, model.GioKetThuc);
+            if (!availability.IsAvailable)
+                ModelState.AddModelError(string.Empty, availability.Error ?? "Khung giờ không khả dụng.");
         }
 
-        if (!ModelState.IsValid || customer == null || field == null || rate == null)
+        if (!ModelState.IsValid || customer == null || field == null || availability?.TotalPrice == null)
             return await RebuildViewAsync();
+
+        await using var bookingTransaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        availability = await _availability.CheckAsync(field.MaSan, bookingDate, model.GioBatDau, model.GioKetThuc);
+        if (!availability.IsAvailable || availability.TotalPrice == null)
+        {
+            ModelState.AddModelError(string.Empty, availability.Error ?? "Khung giờ vừa được đặt. Hãy chọn giờ khác.");
+            return await RebuildViewAsync();
+        }
 
         var booking = new PhieuDatSan
         {
@@ -177,14 +179,13 @@ public class NhanVienController : Controller
             NgayDat = bookingDate,
             GioBatDau = model.GioBatDau,
             GioKetThuc = model.GioKetThuc,
-            TongTienSan = decimal.Round(rate.GiaTien * (decimal)BookingDuration.TotalHours, 0),
+            TongTienSan = availability.TotalPrice.Value,
             TrangThai = "Chờ xác nhận",
             GhiChu = string.IsNullOrWhiteSpace(model.GhiChu)
                 ? "Được nhân viên tạo trực tiếp."
                 : $"Được nhân viên tạo trực tiếp. {model.GhiChu.Trim()}",
             NgayTao = DateTime.Now
         };
-        await using var bookingTransaction = await _db.Database.BeginTransactionAsync();
         _db.PhieuDatSans.Add(booking);
         await _db.SaveChangesAsync();
         _db.LichSus.Add(ActivityLogService.Create(account.MaNguoiDung, "Tạo phiếu đặt sân",
@@ -192,7 +193,7 @@ public class NhanVienController : Controller
             fieldId: booking.MaSan, bookingId: booking.MaPhieu));
         await _db.SaveChangesAsync();
         await bookingTransaction.CommitAsync();
-        TempData["AdminSuccess"] = $"Đã tạo phiếu #{booking.MaPhieu}, đang chờ xác nhận. Tiền sân: {booking.TongTienSan:N0} đ.";
+        TempData["AdminSuccess"] = $"Đã tạo phiếu #{booking.MaPhieu}, đang chờ xác nhận. Tiền sân: {MoneyFormat.Vnd(booking.TongTienSan)} đ.";
         return RedirectToAction("Module", "Admin", new { id = "phieu-dat-san" });
     }
 
@@ -373,7 +374,7 @@ public class NhanVienController : Controller
         var paymentVerb = paymentMethod == "Chuyển khoản" ? "chuyển khoản" : "thanh toán";
         _db.LichSus.Add(ActivityLogService.Create(payerAccountId ?? account.MaNguoiDung,
             "Ghi nhận thanh toán",
-            $"Khách {payerName} {paymentVerb} hóa đơn #{invoice.MaHoaDon} bằng {paymentMethod}, tổng tiền {invoice.TongCong:N0} đ. Nhân viên xác nhận: {account.HoTen}.",
+            $"Khách {payerName} {paymentVerb} hóa đơn #{invoice.MaHoaDon} bằng {paymentMethod}, tổng tiền {MoneyFormat.Vnd(invoice.TongCong)} đ. Nhân viên xác nhận: {account.HoTen}.",
             paymentTypeId, booking?.MaSan, invoice.MaPhieu, invoice.MaHoaDon));
         if (payerAccountId.HasValue)
             _db.ThongBaos.Add(new ThongBao
@@ -381,7 +382,7 @@ public class NhanVienController : Controller
                 MaNguoiDung = payerAccountId.Value,
                 NgayGui = DateTime.Now,
                 TrangThai = false,
-                NoiDung = $"Thanh toán hóa đơn #{invoice.MaHoaDon} đã được nhân viên xác nhận. Số tiền {invoice.TongCong:N0} đ, phương thức {paymentMethod}. Cảm ơn bạn đã đặt sân!"
+                NoiDung = $"Thanh toán hóa đơn #{invoice.MaHoaDon} đã được nhân viên xác nhận. Số tiền {MoneyFormat.Vnd(invoice.TongCong)} đ, phương thức {paymentMethod}. Cảm ơn bạn đã đặt sân!"
             });
         await _db.SaveChangesAsync();
         TempData["AdminSuccess"] = $"Đã ghi nhận thanh toán hóa đơn #{id} bằng {paymentMethod}.";

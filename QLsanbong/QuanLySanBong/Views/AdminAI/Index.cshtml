@@ -5,8 +5,6 @@
     ViewBag.ActiveModule = "ai";
 }
 
-<meta http-equiv="refresh" content="60" />
-
 <div class="ai-dashboard">
     <section class="ai-hero">
         <div class="ai-hero-copy">
@@ -76,7 +74,7 @@
         <div class="ai-run-meta">
             <span><i class="bi bi-power"></i><b>Khởi động</b> @Model.Automation.StartedAt.ToString("dd/MM/yyyy HH:mm:ss")</span>
             <span><i class="bi bi-arrow-clockwise"></i><b>Kiểm tra gần nhất</b> @(Model.Automation.LastCycleAt?.ToString("dd/MM/yyyy HH:mm:ss") ?? "Đang khởi động")</span>
-            <span><i class="bi bi-arrow-repeat"></i><b>Làm mới trang</b> mỗi phút</span>
+            <span><i class="bi bi-arrow-repeat"></i><b>Làm mới số liệu</b> khi tải lại trang</span>
         </div>
     </section>
 
@@ -98,8 +96,8 @@
         </article>
         <article class="panel ai-stat-card stat-revenue">
             <div class="ai-stat-top"><span>Đã thanh toán trong kỳ</span><i class="bi bi-cash-coin"></i></div>
-            <strong>@Model.PaidRevenue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))<em>đ</em></strong>
-            <small>Còn chờ thanh toán: @Model.UnpaidAmount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</small>
+            <strong>@MoneyFormat.Vnd(Model.PaidRevenue)<em>đ</em></strong>
+            <small>Còn chờ thanh toán: @MoneyFormat.Vnd(Model.UnpaidAmount) đ</small>
         </article>
     </section>
 
@@ -125,6 +123,187 @@
         </div>
         <div class="ai-report-range"><i class="bi bi-calendar3"></i> Kỳ báo cáo: <strong>@Model.FromDate.ToString("dd/MM/yyyy") — @Model.ToDate.ToString("dd/MM/yyyy")</strong></div>
     </section>
+
+    <section class="panel ai-intelligence-panel">
+        <div class="ai-section-heading">
+            <div class="ai-heading-icon insight-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div><span class="admin-eyebrow">PHÂN TÍCH KINH DOANH</span><h2>Nhận định kỳ báo cáo</h2><p>So sánh doanh thu, tỷ lệ hủy và mức độ quay lại từ dữ liệu thật.</p></div>
+        </div>
+        <div class="ai-insight-grid">
+            @foreach (var insight in Model.BusinessInsights)
+            {
+                <article class="ai-insight-card tone-@insight.Tone">
+                    <span class="ai-insight-icon"><i class="bi @insight.Icon"></i></span>
+                    <div><strong>@insight.Title</strong><p>@insight.Description</p></div>
+                </article>
+            }
+        </div>
+        @if (Model.RevenueTrend.Any(point => point.Amount > 0))
+        {
+            <div class="ai-business-trend">
+                <div class="ai-trend-title"><strong>Doanh thu đã thanh toán theo kỳ</strong><span>@((Model.ToDate.Date - Model.FromDate.Date).TotalDays + 1 > 45 ? "Theo tháng" : "Theo ngày")</span></div>
+                <div class="ai-bar-chart ai-business-chart" aria-label="Doanh thu đã thanh toán trong kỳ báo cáo">
+                    @foreach (var point in Model.RevenueTrend)
+                    {
+                        <div class="ai-bar-column" title="@point.Label: @MoneyFormat.Vnd(point.Amount) đ"><span class="ai-bar-value">@MoneyFormat.Vnd(point.Amount)</span><div class="ai-bar-track"><i style="height:@(Math.Round(point.FillPercent))%"></i></div><span class="ai-bar-label">@point.Label</span></div>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="panel ai-forecast-panel">
+        <div class="ai-section-heading">
+            <div class="ai-heading-icon forecast-icon"><i class="bi bi-graph-up"></i></div>
+            <div><span class="admin-eyebrow">DỰ BÁO DOANH THU</span><h2>7 ngày và 30 ngày tiếp theo</h2><p>Ước lượng theo doanh thu đã thanh toán cùng thứ trong 8 tuần gần nhất; đây là dự báo tham khảo.</p></div>
+        </div>
+        <div class="ai-forecast-summary">
+            <article><span>7 ngày tới</span><strong>@MoneyFormat.Vnd(Model.ForecastNext7Days) đ</strong></article>
+            <article><span>30 ngày tới</span><strong>@MoneyFormat.Vnd(Model.ForecastNext30Days) đ</strong></article>
+        </div>
+        @if (Model.HasForecastData)
+        {
+            <div class="ai-bar-chart forecast-chart" aria-label="Dự báo doanh thu mỗi ngày trong 7 ngày tới">
+                @foreach (var point in Model.ForecastTrend)
+                {
+                    <div class="ai-bar-column" title="@point.Label: @MoneyFormat.Vnd(point.Amount) đ"><span class="ai-bar-value">@MoneyFormat.Vnd(point.Amount)</span><div class="ai-bar-track"><i style="height:@(Math.Round(point.FillPercent))%"></i></div><span class="ai-bar-label">@point.Label</span></div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="ai-inline-empty">Chưa có hóa đơn đã thanh toán trong 8 tuần gần đây để tính dự báo.</div>
+        }
+    </section>
+
+    <div class="ai-intel-grid">
+        <section class="panel ai-anomaly-panel">
+            <div class="ai-section-heading">
+                <div class="ai-heading-icon anomaly-icon"><i class="bi bi-shield-exclamation"></i></div>
+                <div><span class="admin-eyebrow">KIỂM TRA DỮ LIỆU</span><h2>Cảnh báo bất thường</h2><p>Rà tổng hóa đơn, liên kết phiếu và hoạt động chờ.</p></div>
+            </div>
+            <div class="ai-alert-list">
+                @foreach (var alert in Model.Anomalies)
+                {
+                    <article class="ai-alert-item level-@alert.Level">
+                        <span class="ai-alert-icon"><i class="bi @(alert.Level == "danger" ? "bi-exclamation-octagon" : alert.Level == "warning" ? "bi-exclamation-triangle" : "bi-check-circle")"></i></span>
+                        <div><strong>@alert.Title</strong><p>@alert.Description</p></div>
+                        <b>@alert.Count</b>
+                    </article>
+                }
+            </div>
+            <p class="ai-data-limit"><i class="bi bi-info-circle"></i> SePay chỉ xác nhận khoản đã khớp mã, số tiền và tài khoản; giao dịch webhook bị từ chối chưa được lưu thành nhật ký riêng.</p>
+        </section>
+
+        <section class="panel ai-scheduling-panel">
+            <div class="ai-section-heading">
+                <div class="ai-heading-icon scheduling-icon"><i class="bi bi-clock-history"></i></div>
+                <div><span class="admin-eyebrow">SMART SCHEDULING</span><h2>Nhu cầu theo khung giờ</h2><p>Lượt đặt đã xác nhận/hoàn thành trong 90 ngày.</p></div>
+            </div>
+            @if (Model.DemandByHour.Any(hour => hour.BookingCount > 0))
+            {
+                <div class="ai-demand-list">
+                    @foreach (var hour in Model.DemandByHour)
+                    {
+                        <div class="ai-demand-row"><span>@hour.Label</span><div><i style="width:@(Math.Round(hour.SharePercent))%"></i></div><b>@hour.BookingCount</b></div>
+                    }
+                </div>
+                var lowDemand = Model.DemandByHour.OrderBy(hour => hour.BookingCount).Take(3).ToList();
+                <div class="ai-schedule-tip"><i class="bi bi-lightbulb"></i><span>Khung ít lượt đặt gần đây: <strong>@string.Join(", ", lowDemand.Select(hour => hour.Label))</strong>. Có thể cân nhắc ưu đãi; hệ thống không tự đổi bảng giá.</span></div>
+            }
+            else
+            {
+                <div class="ai-inline-empty">Chưa có lịch đã xác nhận trong 90 ngày để phân tích nhu cầu.</div>
+            }
+        </section>
+    </div>
+
+    <div class="ai-intel-grid">
+        <section class="panel ai-customer-panel">
+            <div class="ai-section-heading">
+                <div class="ai-heading-icon customer-icon"><i class="bi bi-people"></i></div>
+                <div><span class="admin-eyebrow">CUSTOMER INSIGHTS</span><h2>Khách hàng quay lại</h2><p>Hành vi đặt sân và đánh giá 90 ngày gần nhất.</p></div>
+            </div>
+            <div class="ai-customer-summary">
+                <article><strong>@Model.UniqueCustomers</strong><span>khách đã đặt</span></article>
+                <article><strong>@Model.RepeatCustomerRate.ToString("0.#")%</strong><span>đặt từ 2 lần</span></article>
+                <article><strong>@Model.LowRatingReviewCount</strong><span>đánh giá 1–2 sao</span></article>
+                <article><strong>@(Model.RecentReviewCount == 0 ? "—" : Model.RecentAverageRating.ToString("0.0") + "/5")</strong><span>@Model.RecentReviewCount đánh giá</span></article>
+            </div>
+            @if (Model.RepeatCustomers.Count > 0)
+            {
+                <div class="ai-customer-list">
+                    @foreach (var customer in Model.RepeatCustomers)
+                    {
+                        <div><span class="ai-customer-avatar">@customer.Name.Trim().FirstOrDefault()</span><strong>@customer.Name</strong><small>@customer.BookingCount lượt hoàn thành · @customer.CancelledCount hủy</small><b>@MoneyFormat.Vnd(customer.PaidAmount) đ</b></div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="ai-inline-empty">Chưa có khách đặt lặp lại trong 90 ngày gần nhất.</div>
+            }
+        </section>
+
+        <section class="panel ai-copilot-panel">
+            <div class="ai-section-heading">
+                <div class="ai-heading-icon copilot-icon"><i class="bi bi-chat-square-quote"></i></div>
+                <div><span class="admin-eyebrow">ADMIN COPILOT</span><h2>Hỏi số liệu bằng tiếng Việt</h2><p>Trợ lý chỉ nhận số liệu tổng hợp đã kiểm soát, không tự sửa dữ liệu.</p></div>
+            </div>
+            <div class="ai-example-prompts">
+                <button type="button" data-ai-question="Doanh thu kỳ này tăng hay giảm so với kỳ trước?">So sánh doanh thu</button>
+                <button type="button" data-ai-question="Khung giờ nào ít khách và nên làm gì?">Khung giờ vắng</button>
+                <button type="button" data-ai-question="Tóm tắt tình hình kinh doanh hiện tại">Tóm tắt kinh doanh</button>
+            </div>
+            <form id="adminAiCopilotForm" class="ai-copilot-form" data-endpoint="@Url.Action("AskCopilot", "AdminAI")" data-from="@Model.FromDate.ToString("yyyy-MM-dd")" data-to="@Model.ToDate.ToString("yyyy-MM-dd")">
+                @Html.AntiForgeryToken()
+                <label for="adminAiQuestion">Câu hỏi</label>
+                <textarea id="adminAiQuestion" maxlength="500" rows="3" placeholder="Ví dụ: Sân nào có nhiều phiếu đặt nhất kỳ này?"></textarea>
+                <div class="ai-copilot-footer"><small id="adminAiCopilotStatus">Dữ liệu được lọc theo kỳ báo cáo phía trên.</small><button type="submit" class="button button-primary" id="adminAiCopilotSubmit"><i class="bi bi-send"></i> Hỏi trợ lý</button></div>
+            </form>
+            <div id="adminAiCopilotReply" class="ai-copilot-reply" hidden aria-live="polite"></div>
+        </section>
+    </div>
+
+    <script>
+        (() => {
+            const form = document.getElementById('adminAiCopilotForm');
+            if (!form) return;
+            const question = document.getElementById('adminAiQuestion');
+            const status = document.getElementById('adminAiCopilotStatus');
+            const replyBox = document.getElementById('adminAiCopilotReply');
+            const submit = document.getElementById('adminAiCopilotSubmit');
+            document.querySelectorAll('[data-ai-question]').forEach(button => button.addEventListener('click', () => {
+                question.value = button.dataset.aiQuestion || '';
+                question.focus();
+            }));
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                const message = question.value.trim();
+                if (!message) { status.textContent = 'Nhập câu hỏi trước nhé.'; question.focus(); return; }
+                submit.disabled = true;
+                status.textContent = 'Đang phân tích số liệu…';
+                replyBox.hidden = true;
+                try {
+                    const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+                    const response = await fetch(form.dataset.endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                        body: JSON.stringify({ question: message, fromDate: form.dataset.from, toDate: form.dataset.to })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.reply || 'Không gửi được câu hỏi.');
+                    replyBox.textContent = data.reply;
+                    replyBox.hidden = false;
+                    status.textContent = data.mode === 'ollama' ? `Trợ lý Ollama · ${data.model}` : 'Trả lời từ số liệu đã truy vấn';
+                } catch (error) {
+                    status.textContent = error.message || 'Có lỗi khi hỏi trợ lý.';
+                } finally {
+                    submit.disabled = false;
+                }
+            });
+        })();
+    </script>
 
     <section class="panel ai-activity-panel">
         <div class="ai-activity-heading">

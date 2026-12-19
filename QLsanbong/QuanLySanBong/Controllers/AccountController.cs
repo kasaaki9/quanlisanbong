@@ -4,12 +4,14 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Data;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
 using QuanLySanBong.Services;
+using QuanLySanBong.Utilities;
 using QuanLySanBong.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 
@@ -20,18 +22,34 @@ namespace QuanLySanBong.Controllers
         private readonly AppDbContext _context;
         private readonly PayOSPaymentService _payOS;
         private readonly SePayPaymentService _sePay;
+        private readonly ITimeLimitedDataProtector _resetProtector;
+        private readonly IWebHostEnvironment _environment;
+        private readonly ILogger<AccountController> _logger;
         private readonly PasswordHasher<NguoiDung> _passwordHasher = new();
 
-        public AccountController(AppDbContext context, PayOSPaymentService payOS, SePayPaymentService sePay)
+        public AccountController(
+            AppDbContext context,
+            PayOSPaymentService payOS,
+            SePayPaymentService sePay,
+            IDataProtectionProvider dataProtectionProvider,
+            IWebHostEnvironment environment,
+            ILogger<AccountController> logger)
         {
             _context = context;
             _payOS = payOS;
             _sePay = sePay;
+            _resetProtector = dataProtectionProvider
+                .CreateProtector("SanPhui90.PasswordReset.v1")
+                .ToTimeLimitedDataProtector();
+            _environment = environment;
+            _logger = logger;
         }
 
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectAuthenticatedUser();
             ViewBag.ReturnUrl = returnUrl;
             return View();
         }
@@ -306,7 +324,7 @@ namespace QuanLySanBong.Controllers
                 // are optional here and are only needed for automatic payment confirmation.
                 if (!_sePay.CanCreateQr)
                 {
-                    TempData["ProfileError"] = "Chưa có SePay:BankName hoặc SePay:AccountNumber trong appsettings.json. Điền mã/tên ngân hàng và số tài khoản nhận tiền để tạo QR; khóa webhook không bắt buộc để tạo QR.";
+                    TempData["ProfileError"] = "Chưa cấu hình SePay:BankName hoặc SePay:AccountNumber. Hãy điền trong appsettings.Local.json khi chạy Development hoặc biến môi trường của host khi chạy Production.";
                     return RedirectToAction(nameof(ThanhToanHoaDon), new { id });
                 }
                 if (invoice.TongCong != decimal.Truncate(invoice.TongCong) || invoice.TongCong <= 0)
@@ -327,7 +345,7 @@ namespace QuanLySanBong.Controllers
                     _context.LichSus.Add(ActivityLogService.Create(
                         account.MaNguoiDung,
                         "Tạo mã QR SePay",
-                        $"Khách hàng tạo mã QR SePay cho hóa đơn #{invoice.MaHoaDon}, số tiền {invoice.TongCong:N0} đ.",
+                        $"Khách hàng tạo mã QR SePay cho hóa đơn #{invoice.MaHoaDon}, số tiền {MoneyFormat.Vnd(invoice.TongCong)} đ.",
                         fieldId: invoice.PhieuDatSan?.MaSan,
                         bookingId: invoice.MaPhieu,
                         invoiceId: invoice.MaHoaDon));
@@ -358,7 +376,7 @@ namespace QuanLySanBong.Controllers
             _context.LichSus.Add(ActivityLogService.Create(
                 account.MaNguoiDung,
                 "Chọn thanh toán tiền mặt",
-                $"Khách hàng {account.HoTen} chọn thanh toán tiền mặt cho hóa đơn #{invoice.MaHoaDon}, số tiền {invoice.TongCong:N0} đ.",
+                $"Khách hàng {account.HoTen} chọn thanh toán tiền mặt cho hóa đơn #{invoice.MaHoaDon}, số tiền {MoneyFormat.Vnd(invoice.TongCong)} đ.",
                 fieldId: invoice.PhieuDatSan?.MaSan,
                 bookingId: invoice.MaPhieu,
                 invoiceId: invoice.MaHoaDon));
@@ -381,7 +399,7 @@ namespace QuanLySanBong.Controllers
                     MaNguoiDung = staffId,
                     NgayGui = DateTime.Now,
                     TrangThai = false,
-                    NoiDung = $"Khách {account.HoTen} chọn tiền mặt cho hóa đơn #{invoice.MaHoaDon} ({invoice.TongCong:N0} đ). Xác nhận sau khi đã thu tiền."
+                    NoiDung = $"Khách {account.HoTen} chọn tiền mặt cho hóa đơn #{invoice.MaHoaDon} ({MoneyFormat.Vnd(invoice.TongCong)} đ). Xác nhận sau khi đã thu tiền."
                 });
 
             await _context.SaveChangesAsync();
@@ -507,7 +525,7 @@ namespace QuanLySanBong.Controllers
                 _context.LichSus.Add(ActivityLogService.Create(
                     payerAccountId.Value,
                     "PayOS xác nhận thanh toán",
-                    $"PayOS xác nhận hóa đơn #{invoice.MaHoaDon} đã thanh toán {invoice.TongCong:N0} đ. Mã giao dịch: {reference ?? "—"}.",
+                    $"PayOS xác nhận hóa đơn #{invoice.MaHoaDon} đã thanh toán {MoneyFormat.Vnd(invoice.TongCong)} đ. Mã giao dịch: {reference ?? "—"}.",
                     paymentTypeId,
                     booking.MaSan,
                     booking.MaPhieu,
@@ -517,7 +535,7 @@ namespace QuanLySanBong.Controllers
                     MaNguoiDung = payerAccountId.Value,
                     NgayGui = DateTime.Now,
                     TrangThai = false,
-                    NoiDung = $"PayOS đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán thành công ({invoice.TongCong:N0} đ)."
+                    NoiDung = $"PayOS đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán thành công ({MoneyFormat.Vnd(invoice.TongCong)} đ)."
                 });
             }
 
@@ -596,7 +614,7 @@ namespace QuanLySanBong.Controllers
                 _context.LichSus.Add(ActivityLogService.Create(
                     payerAccountId.Value,
                     "SePay xác nhận thanh toán",
-                    $"SePay xác nhận hóa đơn #{invoice.MaHoaDon} đã thanh toán {invoice.TongCong:N0} đ. Mã giao dịch: {payload.ReferenceCode ?? payload.Id.ToString()}.",
+                    $"SePay xác nhận hóa đơn #{invoice.MaHoaDon} đã thanh toán {MoneyFormat.Vnd(invoice.TongCong)} đ. Mã giao dịch: {payload.ReferenceCode ?? payload.Id.ToString()}.",
                     paymentTypeId,
                     booking.MaSan,
                     booking.MaPhieu,
@@ -606,7 +624,7 @@ namespace QuanLySanBong.Controllers
                     MaNguoiDung = payerAccountId.Value,
                     NgayGui = DateTime.Now,
                     TrangThai = false,
-                    NoiDung = $"SePay đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán thành công ({invoice.TongCong:N0} đ)."
+                    NoiDung = $"SePay đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán thành công ({MoneyFormat.Vnd(invoice.TongCong)} đ)."
                 });
             }
 
@@ -854,7 +872,18 @@ namespace QuanLySanBong.Controllers
         [HttpGet]
         public IActionResult Register()
         {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectAuthenticatedUser();
             return View();
+        }
+
+        private IActionResult RedirectAuthenticatedUser()
+        {
+            if (User.IsInRole("Admin") || User.IsInRole("Super Admin") || User.IsInRole("Quản trị viên") || User.IsInRole("Quản lý sân"))
+                return RedirectToAction("Index", "Admin");
+            if (User.IsInRole("Nhân viên") || User.IsInRole("Nhân viên thu ngân"))
+                return RedirectToAction("Index", "NhanVien");
+            return RedirectToAction("Index", "Home");
         }
 
         [HttpPost]
@@ -947,6 +976,113 @@ namespace QuanLySanBong.Controllers
 
             TempData["ThongBao"] = "Đăng ký thành công. Bạn có thể đăng nhập.";
             return RedirectToAction(nameof(Login));
+        }
+
+        [HttpGet]
+        public IActionResult ForgotPassword()
+        {
+            return View(new ForgotPasswordViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var lookup = model.EmailOrUsername.Trim().ToLowerInvariant();
+            var user = await _context.NguoiDungs.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.TrangThai && (
+                    u.TenDangNhap.ToLower() == lookup ||
+                    (u.Email != null && u.Email.ToLower() == lookup)));
+
+            if (user != null)
+            {
+                var fingerprint = ComputePasswordFingerprint(user.MatKhau);
+                var payload = $"{user.MaNguoiDung}|{fingerprint}";
+                var token = _resetProtector.Protect(payload, TimeSpan.FromMinutes(15));
+                var resetUrl = Url.Action(nameof(ResetPassword), "Account", new { token }, Request.Scheme);
+
+                _logger.LogInformation("Password reset requested for user {UserId}. Link: {ResetUrl}", user.MaNguoiDung, resetUrl);
+                if (_environment.IsDevelopment() && !string.IsNullOrWhiteSpace(resetUrl))
+                {
+                    TempData["DevResetLink"] = resetUrl;
+                }
+            }
+
+            TempData["ForgotPasswordSuccess"] = "Nếu thông tin khớp với tài khoản đang hoạt động, hướng dẫn đặt lại mật khẩu đã được tạo (hiệu lực 15 phút).";
+            return RedirectToAction(nameof(ForgotPassword));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ResetPassword(string? token)
+        {
+            if (string.IsNullOrWhiteSpace(token) || await ResolveUserFromResetTokenAsync(token) == null)
+            {
+                ModelState.AddModelError(string.Empty, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu lại.");
+                return View(nameof(ForgotPassword), new ForgotPasswordViewModel());
+            }
+
+            return View(new ResetPasswordViewModel { Token = token });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var user = await ResolveUserFromResetTokenAsync(model.Token, tracking: true);
+            if (user == null)
+            {
+                ModelState.AddModelError(string.Empty, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu lại.");
+                return View(nameof(ForgotPassword), new ForgotPasswordViewModel());
+            }
+
+            user.MatKhau = _passwordHasher.HashPassword(user, model.MatKhauMoi);
+            _context.LichSus.Add(ActivityLogService.Create(
+                user.MaNguoiDung,
+                "Đặt lại mật khẩu",
+                $"Tài khoản {user.TenDangNhap} đã đặt lại mật khẩu thành công."));
+            await _context.SaveChangesAsync();
+
+            TempData["ThongBao"] = "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        private async Task<NguoiDung?> ResolveUserFromResetTokenAsync(string token, bool tracking = false)
+        {
+            try
+            {
+                var unprotected = _resetProtector.Unprotect(token, out _);
+                var parts = unprotected.Split('|', 2);
+                if (parts.Length != 2 || !int.TryParse(parts[0], out var userId))
+                    return null;
+
+                var query = tracking ? _context.NguoiDungs : _context.NguoiDungs.AsNoTracking();
+                var user = await query.FirstOrDefaultAsync(u => u.MaNguoiDung == userId && u.TrangThai);
+                if (user == null)
+                    return null;
+
+                var expected = ComputePasswordFingerprint(user.MatKhau);
+                return CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(expected),
+                    Encoding.UTF8.GetBytes(parts[1]))
+                    ? user
+                    : null;
+            }
+            catch (CryptographicException)
+            {
+                return null;
+            }
+        }
+
+        private static string ComputePasswordFingerprint(string hashedPassword)
+        {
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(hashedPassword ?? string.Empty));
+            return Convert.ToHexString(bytes)[..16];
         }
 
         [HttpGet]

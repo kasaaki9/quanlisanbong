@@ -54,6 +54,16 @@ public class HomeController : Controller
         return View();
     }
 
+    [HttpGet]
+    public IActionResult HttpError(int code)
+    {
+        if (code is < 400 or > 599) code = StatusCodes.Status404NotFound;
+        Response.StatusCode = code;
+        ViewData["Title"] = code == StatusCodes.Status404NotFound ? "Không tìm thấy trang" : "Có lỗi xảy ra";
+        ViewData["OriginalPath"] = HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>()?.OriginalPath;
+        return View("StatusCode", code);
+    }
+
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

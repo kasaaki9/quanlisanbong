@@ -544,6 +544,7 @@ public class ChamCongController : Controller
         ViewBag.FieldCount = await _db.SanBongs.CountAsync();
         ViewBag.PriceCount = await _db.BangGias.CountAsync();
         ViewBag.CustomerCount = await _db.KhachHangs.CountAsync();
+        ViewBag.BookingCount = await _db.PhieuDatSans.CountAsync();
         ViewBag.PendingCount = await _db.PhieuDatSans.CountAsync(x => x.TrangThai == "Chờ xác nhận");
         ViewBag.ServiceCount = await _db.DichVus.CountAsync();
         ViewBag.InvoiceCount = await _db.HoaDons.CountAsync();
@@ -560,6 +561,7 @@ public class ChamCongController : Controller
         ViewBag.FieldCount = await _db.SanBongs.CountAsync();
         ViewBag.PriceCount = await _db.BangGias.CountAsync();
         ViewBag.CustomerCount = await _db.KhachHangs.CountAsync();
+        ViewBag.BookingCount = await _db.PhieuDatSans.CountAsync();
         ViewBag.PendingCount = await _db.PhieuDatSans.CountAsync(x => x.TrangThai == "Chờ xác nhận");
         ViewBag.ServiceCount = await _db.DichVus.CountAsync();
         ViewBag.InvoiceCount = await _db.HoaDons.CountAsync();

@@ -8,14 +8,16 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
     public AppDbContext CreateDbContext(string[] args)
     {
         var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
-        var configuration = new ConfigurationBuilder()
+        var configurationBuilder = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
             .AddJsonFile("appsettings.json", optional: false)
-            .AddJsonFile($"appsettings.{environment}.json", optional: true)
-            .AddEnvironmentVariables()
-            .Build();
+            .AddJsonFile($"appsettings.{environment}.json", optional: true);
+        if (string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
+            configurationBuilder.AddJsonFile("appsettings.Local.json", optional: true);
+        configurationBuilder.AddEnvironmentVariables();
+        var builtConfiguration = configurationBuilder.Build();
 
-        var connectionString = configuration.GetConnectionString("DefaultConnection")
+        var connectionString = builtConfiguration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer(connectionString)

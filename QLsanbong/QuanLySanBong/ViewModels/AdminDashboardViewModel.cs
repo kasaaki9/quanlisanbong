@@ -4,6 +4,7 @@ public class AdminDashboardViewModel
 {
     public decimal RevenueToday { get; set; }
     public int BookingsToday { get; set; }
+    public int BookingCount { get; set; }
     public int ActiveFields { get; set; }
     public int TotalFields { get; set; }
     public int PendingBookings { get; set; }

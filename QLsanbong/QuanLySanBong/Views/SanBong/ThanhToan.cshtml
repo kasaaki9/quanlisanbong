@@ -1,7 +1,6 @@
 @model QuanLySanBong.ViewModels.DatSanThanhToanViewModel
 @{
     ViewData["Title"] = "Thanh toán";
-    var viCulture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
 }
 <section class="checkout-page">
     <a class="court-back-link" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@Model.MaSan" asp-route-ngay="@Model.NgayDat.ToString("yyyy-MM-dd")"><i class="bi bi-arrow-left"></i> Quay lại chọn giờ</a>
@@ -30,7 +29,7 @@
                         <article class="booking-service-choice" data-service-row data-price="@service.DonGia.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                             <input type="hidden" name="DichVuOptions[@i].MaDichVu" value="@service.MaDichVu" />
                             <div class="booking-service-icon"><i class="bi bi-cup-straw"></i></div>
-                            <div class="booking-service-info"><strong>@service.TenDichVu</strong><span>@(service.DonGia.ToString("N0", viCulture)) đ / @(service.DonViTinh ?? "đơn vị") · Còn @service.SoLuongTon</span></div>
+                            <div class="booking-service-info"><strong>@service.TenDichVu</strong><span>@MoneyFormat.Vnd(service.DonGia) đ / @(string.IsNullOrWhiteSpace(service.DonViTinh) ? ServiceUnitRules.Infer(service.TenDichVu) : service.DonViTinh) · Còn @service.SoLuongTon</span></div>
                             <div class="booking-service-quantity"><span>Số lượng</span><div class="booking-quantity-control"><button type="button" data-quantity-decrease aria-label="Giảm số lượng" disabled="@(service.SoLuongChon <= 0)">−</button><input type="number" name="DichVuOptions[@i].SoLuongChon" value="@service.SoLuongChon" min="0" max="@service.SoLuongTon" step="1" inputmode="numeric" aria-label="Số lượng @service.TenDichVu" data-service-quantity /><button type="button" data-quantity-increase aria-label="Tăng số lượng" disabled="@(service.SoLuongChon >= service.SoLuongTon)">+</button></div></div>
                         </article>
                     }
@@ -45,9 +44,9 @@
                 <div class="summary-line"><span><i class="bi bi-calendar-event"></i> Ngày chơi</span><strong>@Model.NgayDat.ToString("dd/MM/yyyy")</strong></div>
                 <div class="summary-line"><span><i class="bi bi-clock"></i> Khung giờ</span><strong>@Model.GioBatDau.ToString(@"hh\:mm") – @Model.GioKetThuc.ToString(@"hh\:mm")</strong></div>
                 <div class="summary-line"><span><i class="bi bi-hourglass"></i> Thời lượng</span><strong>@(Model.ThoiLuongPhut < 60 ? $"{Model.ThoiLuongPhut} phút" : Model.ThoiLuongPhut % 60 == 0 ? $"{Model.ThoiLuongPhut / 60} tiếng" : $"{Model.ThoiLuongPhut / 60} tiếng {Model.ThoiLuongPhut % 60} phút")</strong></div>
-                <div class="summary-line"><span>Tiền sân</span><strong>@(Model.TongTien.ToString("N0", viCulture)) đ</strong></div>
-                <div class="summary-line"><span>Dịch vụ</span><strong id="serviceTotal">@(Model.TongTienDichVu.ToString("N0", viCulture)) đ</strong></div>
-                <div class="summary-total"><span>Dự kiến thanh toán sau trận</span><strong id="bookingTotal" data-court-total="@Model.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)">@(Model.TongThanhToanDuKien.ToString("N0", viCulture)) đ</strong></div>
+                <div class="summary-line"><span>Tiền sân</span><strong>@MoneyFormat.Vnd(Model.TongTien) đ</strong></div>
+                <div class="summary-line"><span>Dịch vụ</span><strong id="serviceTotal">@MoneyFormat.Vnd(Model.TongTienDichVu) đ</strong></div>
+                <div class="summary-total"><span>Dự kiến thanh toán sau trận</span><strong id="bookingTotal" data-court-total="@Model.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)">@MoneyFormat.Vnd(Model.TongThanhToanDuKien) đ</strong></div>
             </aside>
         </div>
     </form>

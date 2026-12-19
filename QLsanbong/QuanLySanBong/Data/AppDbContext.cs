@@ -29,6 +29,7 @@
         public DbSet<LichLam> LichLams => Set<LichLam>();
         public DbSet<ChamCong> ChamCongs => Set<ChamCong>();
         public DbSet<DanhGia> DanhGias => Set<DanhGia>();
+        public DbSet<BaoCaoDanhGia> BaoCaoDanhGias => Set<BaoCaoDanhGia>();
         public DbSet<HoTro> HoTros => Set<HoTro>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -130,11 +131,38 @@
                 .HasForeignKey(x => x.MaSan)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<BaoCaoDanhGia>()
+                .HasIndex(x => new { x.MaDanhGia, x.MaNguoiDung })
+                .IsUnique();
+
+            modelBuilder.Entity<BaoCaoDanhGia>()
+                .HasOne(x => x.DanhGia)
+                .WithMany(x => x.BaoCaos)
+                .HasForeignKey(x => x.MaDanhGia)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<BaoCaoDanhGia>()
+                .HasOne(x => x.NguoiDung)
+                .WithMany()
+                .HasForeignKey(x => x.MaNguoiDung)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<SanBong>()
                 .HasOne(x => x.LoaiSan)
                 .WithMany(x => x.SanBongs)
                 .HasForeignKey(x => x.MaLoaiSan)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<LoaiSan>()
+                .HasIndex(x => x.SoLuongToiDa)
+                .IsUnique()
+                .HasFilter("[SoLuongToiDa] IN (5, 7, 11)");
+
+            modelBuilder.Entity<DichVu>()
+                .Property(x => x.DonViTinh)
+                .HasMaxLength(20)
+                .HasDefaultValue("lượt")
+                .IsRequired();
 
             modelBuilder.Entity<BangGia>()
                 .HasOne(x => x.SanBong)
@@ -159,6 +187,13 @@
                 .WithMany(x => x.PhieuDatSans)
                 .HasForeignKey(x => x.MaSan)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PhieuDatSan>()
+                .HasIndex(x => new { x.MaSan, x.NgayDat, x.GioBatDau, x.GioKetThuc });
+
+            modelBuilder.Entity<PhieuDatSan>()
+                .ToTable(table => table.HasCheckConstraint(
+                    "CK_PhieuDatSans_ValidTimeRange", "[GioKetThuc] > [GioBatDau]"));
 
             modelBuilder.Entity<PhieuDatSan>()
                 .HasOne(x => x.HoaDon)

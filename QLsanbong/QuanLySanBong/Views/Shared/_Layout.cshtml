@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#071a14" />
     <title>@ViewData["Title"] - Sân Phủi 90</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" asp-append-version="true" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -21,8 +22,9 @@
             <button class="mobile-menu" type="button" aria-label="Mở menu" aria-expanded="false" id="mobileMenu"><i class="bi bi-list"></i></button>
             <nav class="main-nav" id="mainNav">
                 <a asp-controller="Home" asp-action="Index">Trang chủ</a>
-                <a href="/#fields">Đặt sân</a>
+                <a asp-controller="SanBong" asp-action="Index">Đặt sân</a>
                 <a href="/#how">Cách đặt</a>
+                <a asp-controller="Home" asp-action="Privacy">Quy định</a>
                 <a href="/#contact">Liên hệ</a>
                 @if (User.IsInRole("Nhân viên") || User.IsInRole("Nhân viên thu ngân"))
                 {
@@ -47,6 +49,7 @@
                         </div>
                     </div>
                     <a class="account-link" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>Tài khoản</span></a>
+                    <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;margin:0">@Html.AntiForgeryToken()<button type="submit" class="account-link" style="background:none;border:0;padding:0;cursor:pointer;font-family:inherit" title="Đăng xuất"><i class="bi bi-box-arrow-right"></i><span>Đăng xuất</span></button></form>
                 }
                 else
                 {
@@ -57,7 +60,7 @@
         </div>
     </header>
     <main>@RenderBody()</main>
-    <footer class="site-footer" id="contact"><div class="footer-inner"><a class="brand footer-brand" asp-controller="Home" asp-action="Index"><span class="brand-ball"><i class="bi bi-dribbble"></i></span><span class="brand-name">SÂN PHỦI <b>90</b><small>ĐẶT SÂN · LÊN KÈO</small></span></a><p>Sẵn sàng cho trận cầu tiếp theo?<br /><span>Tìm sân phù hợp và hẹn đồng đội ngay hôm nay.</span></p><a class="footer-phone" href="tel:0909123456"><i class="bi bi-telephone-fill"></i> 0909 123 456</a></div><div class="footer-bottom">© @DateTime.Now.Year Sân Phủi 90 · Chơi hết mình, đặt sân thật tiện.</div></footer>
+    <footer class="site-footer" id="contact"><div class="footer-inner"><a class="brand footer-brand" asp-controller="Home" asp-action="Index"><span class="brand-ball"><i class="bi bi-dribbble"></i></span><span class="brand-name">SÂN PHỦI <b>90</b><small>ĐẶT SÂN · LÊN KÈO</small></span></a><p>Sẵn sàng cho trận cầu tiếp theo?<br /><span>Tìm sân phù hợp và hẹn đồng đội ngay hôm nay.</span></p><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><a class="text-link" asp-controller="Home" asp-action="Privacy">Chính sách &amp; Quy định</a><a class="footer-phone" href="tel:0909123456"><i class="bi bi-telephone-fill"></i> 0909 123 456</a></div></div><div class="footer-bottom">© @DateTime.Now.Year Sân Phủi 90 · Chơi hết mình, đặt sân thật tiện.</div></footer>
     <div class="support-widget" id="supportWidget">
         <section class="support-panel" id="supportPanel" aria-label="Trợ lý Sân Phủi 90" hidden>
             <header class="support-panel-head"><span class="support-avatar"><i class="bi bi-stars"></i></span><div><strong>Trợ lý Sân Phủi 90</strong><small><i></i> Sẵn sàng hỗ trợ</small></div><button type="button" id="supportClose" aria-label="Đóng hỗ trợ"><i class="bi bi-x-lg"></i></button></header>

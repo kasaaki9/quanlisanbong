@@ -15,6 +15,43 @@ namespace QuanLySanBong.Controllers;
 
 public partial class AdminController
 {
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
+    public async Task<IActionResult> KiemDuyetDanhGia(int key, string trangThai)
+    {
+        if (trangThai is not ("Đã duyệt" or "Ẩn")) return BadRequest();
+        var review = await _db.DanhGias.FirstOrDefaultAsync(item => item.MaDanhGia == key);
+        if (review == null) return NotFound();
+        if (trangThai == "Đã duyệt" && !review.MaPhieu.HasValue)
+        {
+            TempData["AdminError"] = "Không thể duyệt đánh giá không gắn với phiếu đặt sân hợp lệ. Hãy xóa đánh giá rác này.";
+            return RedirectToAction(nameof(Module), new { id = "danh-gia" });
+        }
+        review.TrangThai = trangThai;
+        review.LyDoAn = trangThai == "Ẩn" ? "Được ẩn sau kiểm duyệt quản trị viên." : null;
+        await _db.SaveChangesAsync();
+        TempData["AdminSuccess"] = trangThai == "Đã duyệt"
+            ? $"Đã duyệt đánh giá #{key}; đánh giá sẽ hiển thị nếu gắn với lượt chơi hợp lệ."
+            : $"Đã ẩn đánh giá #{key}.";
+        return RedirectToAction(nameof(Module), new { id = "danh-gia" });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
+    public async Task<IActionResult> XoaDanhGia(int key)
+    {
+        var review = await _db.DanhGias.Include(x => x.BaoCaos).FirstOrDefaultAsync(item => item.MaDanhGia == key);
+        if (review == null) return NotFound();
+        if (review.BaoCaos.Count > 0)
+            _db.BaoCaoDanhGias.RemoveRange(review.BaoCaos);
+        _db.DanhGias.Remove(review);
+        await _db.SaveChangesAsync();
+        TempData["AdminSuccess"] = $"Đã xóa đánh giá #{key}.";
+        return RedirectToAction(nameof(Module), new { id = "danh-gia" });
+    }
+
     [HttpGet]
 [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
     public async Task<IActionResult> Sua(string id, int key)
@@ -27,6 +64,20 @@ public partial class AdminController
         if (entity == null) return NotFound();
         if (entity is NguoiDung targetAccount && IsProtectedAdminAccount(targetAccount))
             return RejectProtectedAdminAccount();
+        if (entity is VaiTro targetRole && IsProtectedRole(targetRole.TenVaiTro))
+        {
+            TempData["AdminError"] = $"Không thể xóa vai trò cốt lõi \"{targetRole.TenVaiTro}\" của hệ thống.";
+            return RedirectToAction(nameof(Module), new { id });
+        }
+        if (entity is PhieuDatSan targetBooking)
+        {
+            var hasPaidInvoice = await _db.HoaDons.AnyAsync(h => h.MaPhieu == targetBooking.MaPhieu && h.TrangThai);
+            if (hasPaidInvoice || targetBooking.TrangThai is "Đã hoàn thành" or "Đã xác nhận")
+            {
+                TempData["AdminError"] = "Không thể xóa phiếu đã xác nhận, đã hoàn thành hoặc đã thanh toán để bảo toàn lịch sử đối soát. Hãy dùng chức năng Hủy phiếu nếu cần.";
+                return RedirectToAction(nameof(Module), new { id });
+            }
+        }
         if (entity is PhieuDatSan booking && booking.TrangThai != "Chờ xác nhận")
         {
             TempData["AdminError"] = "Chỉ có thể sửa phiếu khi đang chờ xác nhận.";
@@ -66,6 +117,20 @@ public partial class AdminController
         if (entity == null) return NotFound();
         if (entity is NguoiDung targetAccount && IsProtectedAdminAccount(targetAccount))
             return RejectProtectedAdminAccount();
+        if (entity is VaiTro targetRole && IsProtectedRole(targetRole.TenVaiTro))
+        {
+            TempData["AdminError"] = $"Không thể xóa vai trò cốt lõi \"{targetRole.TenVaiTro}\" của hệ thống.";
+            return RedirectToAction(nameof(Module), new { id });
+        }
+        if (entity is PhieuDatSan targetBooking)
+        {
+            var hasPaidInvoice = await _db.HoaDons.AnyAsync(h => h.MaPhieu == targetBooking.MaPhieu && h.TrangThai);
+            if (hasPaidInvoice || targetBooking.TrangThai is "Đã hoàn thành" or "Đã xác nhận")
+            {
+                TempData["AdminError"] = "Không thể xóa phiếu đã xác nhận, đã hoàn thành hoặc đã thanh toán để bảo toàn lịch sử đối soát. Hãy dùng chức năng Hủy phiếu nếu cần.";
+                return RedirectToAction(nameof(Module), new { id });
+            }
+        }
         if (entity is PhieuDatSan booking && booking.TrangThai != "Chờ xác nhận")
         {
             TempData["AdminError"] = "Chỉ có thể sửa phiếu khi đang chờ xác nhận.";
@@ -125,6 +190,34 @@ public partial class AdminController
         var validation = new List<ValidationResult>();
         if (!Validator.TryValidateObject(entity, new ValidationContext(entity), validation, true))
             foreach (var error in validation) ModelState.AddModelError("", error.ErrorMessage ?? "D\u1eef li\u1ec7u ch\u01b0a h\u1ee3p l\u1ec7.");
+        if (entity is LoaiSan editedCourtType && CourtDataRules.ValidateType(editedCourtType) is { } typeError)
+            ModelState.AddModelError(nameof(LoaiSan.SoLuongToiDa), typeError);
+        if (entity is SanBong editedCourt)
+        {
+            if (CourtDataRules.ValidateCourt(editedCourt) is { } courtError)
+                ModelState.AddModelError(nameof(SanBong.DiaChi), courtError);
+            if (!string.Equals(editedCourt.TrangThai, "Hoạt động", StringComparison.OrdinalIgnoreCase))
+            {
+                var activeFutureBookings = await _db.PhieuDatSans.CountAsync(p =>
+                    p.MaSan == editedCourt.MaSan &&
+                    p.NgayDat >= BookingAvailabilityService.BusinessToday &&
+                    (p.TrangThai == "Chờ xác nhận" || p.TrangThai == "Đã xác nhận"));
+                if (activeFutureBookings > 0)
+                {
+                    ModelState.AddModelError(nameof(SanBong.TrangThai),
+                        $"Sân này vẫn còn {activeFutureBookings} phiếu đặt từ hôm nay trở đi đang chờ/đã xác nhận. Hãy hủy hoặc hoàn tất các phiếu đó trước khi tạm ngưng sân.");
+                }
+            }
+        }
+        if (entity is PhieuDatSan bookingToValidate)
+        {
+            var availability = await _availability.CheckAsync(bookingToValidate.MaSan, bookingToValidate.NgayDat,
+                bookingToValidate.GioBatDau, bookingToValidate.GioKetThuc, bookingToValidate.MaPhieu);
+            if (!availability.IsAvailable || !availability.TotalPrice.HasValue)
+                ModelState.AddModelError(string.Empty, availability.Error ?? "Khung giờ không khả dụng.");
+            else
+                bookingToValidate.TongTienSan = availability.TotalPrice.Value;
+        }
         if (entity is LichLam editedSchedule)
         {
             var scheduleError = await ValidateShiftScheduleAsync(editedSchedule, editedSchedule.MaLich);
@@ -139,6 +232,8 @@ public partial class AdminController
             if (!EmployeeAccountLinkService.IsStaffRole(linkedRole))
                 ModelState.AddModelError("MaNguoiDung", "Chỉ có thể liên kết tài khoản đang có vai trò nhân viên.");
         }
+        if (entity is CaLamViec shiftToAlign)
+            shiftToAlign.TenCa = ShiftNameRules.AlignStandardShiftName(shiftToAlign.TenCa, shiftToAlign.ThoiGianBatDau);
         if (!ModelState.IsValid)
         {
             foreach (var field in schema.Fields)
@@ -146,6 +241,30 @@ public partial class AdminController
             await SetSidebarCounts();
             ViewBag.ActiveModule = id;
             return View("TaoMoi", schema);
+        }
+
+        if (entity is PhieuDatSan bookingToSave)
+        {
+            await using var bookingTransaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var finalAvailability = await _availability.CheckAsync(bookingToSave.MaSan, bookingToSave.NgayDat,
+                bookingToSave.GioBatDau, bookingToSave.GioKetThuc, bookingToSave.MaPhieu);
+            if (!finalAvailability.IsAvailable || !finalAvailability.TotalPrice.HasValue)
+            {
+                TempData["AdminError"] = finalAvailability.Error ?? "Khung giờ vừa được đặt. Phiếu chưa được sửa.";
+                return RedirectToAction(nameof(Module), new { id });
+            }
+            bookingToSave.TongTienSan = finalAvailability.TotalPrice.Value;
+            try
+            {
+                await _db.SaveChangesAsync();
+                await bookingTransaction.CommitAsync();
+                TempData["AdminSuccess"] = "Đã lưu thay đổi.";
+            }
+            catch (DbUpdateException)
+            {
+                TempData["AdminError"] = "Không thể lưu phiếu đặt sân. Hãy kiểm tra dữ liệu liên quan.";
+            }
+            return RedirectToAction(nameof(Module), new { id });
         }
 
         if (entity is LichLam savedSchedule)
@@ -170,6 +289,17 @@ public partial class AdminController
                 .FirstOrDefaultAsync();
             if (EmployeeAccountLinkService.IsStaffRole(newRoleName))
                 await EmployeeAccountLinkService.EnsureProfileForAccountAsync(_db, account, newRoleName!);
+            else if (previousRoleId.HasValue && previousRoleId.Value != account.MaVaiTro)
+            {
+                var formerEmployee = await _db.NhanViens
+                    .FirstOrDefaultAsync(employee => employee.MaNguoiDung == account.MaNguoiDung);
+                if (formerEmployee != null)
+                {
+                    formerEmployee.MaNguoiDung = null;
+                    formerEmployee.TrangThai = false;
+                    formerEmployee.LyDoKhoa = "Tài khoản đã được chuyển khỏi vai trò nhân viên.";
+                }
+            }
 
             if (previousRoleId.HasValue && previousRoleId.Value != account.MaVaiTro)
             {
@@ -187,6 +317,7 @@ public partial class AdminController
         else if (entity is NhanVien employee)
         {
             await EmployeeAccountLinkService.LinkEmployeeToExistingAccountAsync(_db, employee);
+            await EmployeeAccountLinkService.SyncAccountFromEmployeeAsync(_db, employee);
         }
 
         try
@@ -303,6 +434,20 @@ public partial class AdminController
         if (entity == null) return NotFound();
         if (entity is NguoiDung targetAccount && IsProtectedAdminAccount(targetAccount))
             return RejectProtectedAdminAccount();
+        if (entity is VaiTro targetRole && IsProtectedRole(targetRole.TenVaiTro))
+        {
+            TempData["AdminError"] = $"Không thể xóa vai trò cốt lõi \"{targetRole.TenVaiTro}\" của hệ thống.";
+            return RedirectToAction(nameof(Module), new { id });
+        }
+        if (entity is PhieuDatSan targetBooking)
+        {
+            var hasPaidInvoice = await _db.HoaDons.AnyAsync(h => h.MaPhieu == targetBooking.MaPhieu && h.TrangThai);
+            if (hasPaidInvoice || targetBooking.TrangThai is "Đã hoàn thành" or "Đã xác nhận")
+            {
+                TempData["AdminError"] = "Không thể xóa phiếu đã xác nhận, đã hoàn thành hoặc đã thanh toán để bảo toàn lịch sử đối soát. Hãy dùng chức năng Hủy phiếu nếu cần.";
+                return RedirectToAction(nameof(Module), new { id });
+            }
+        }
         if (id == "lich-lam" && entity is LichLam schedule)
         {
             if (await _db.ChamCongs.AnyAsync(x => x.MaLich == schedule.MaLich && (x.GioVao != null || x.GioRa != null)))
@@ -330,6 +475,9 @@ public partial class AdminController
 
     private static bool IsProtectedAdminAccount(NguoiDung account) =>
         string.Equals(account.TenDangNhap, "admin", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsProtectedRole(string? roleName) =>
+        roleName is "Admin" or "Super Admin" or "Quản trị viên" or "Quản lý sân" or "Nhân viên" or "Nhân viên thu ngân" or "Khách hàng";
 
     private IActionResult RejectProtectedAdminAccount()
     {

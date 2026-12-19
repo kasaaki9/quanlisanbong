@@ -122,7 +122,7 @@
     height: 44px;
     margin-top: -18px;
     border: 0;
-    background: url("/images/football-slider.svg?v=4") center / contain no-repeat;
+    background: url("/images/football-slider.svg?v=5") center / contain no-repeat;
     appearance: none;
     -webkit-appearance: none;
     transition: transform .18s ease, background-image .12s ease;
@@ -132,7 +132,7 @@
     width: 44px;
     height: 44px;
     border: 0;
-    background: url("/images/football-slider.svg?v=4") center / contain no-repeat;
+    background: url("/images/football-slider.svg?v=5") center / contain no-repeat;
     transition: transform .18s ease, background-image .12s ease;
 }
 
@@ -156,17 +156,25 @@
 }
 
 .duration-control.is-max input[type="range"]::-webkit-slider-thumb {
-    background-image: url("/images/trophy-slider.svg?v=2");
+    background-image: url("/images/trophy-slider.svg?v=3");
 }
 
 .duration-control.is-max input[type="range"]::-moz-range-thumb {
-    background-image: url("/images/trophy-slider.svg?v=2");
+    background-image: url("/images/trophy-slider.svg?v=3");
 }
 
 .schedule-submit {
-    align-self: end;
+    align-self: center;
+    height: 38px;
     min-height: 38px;
+    padding-top: 0;
+    padding-bottom: 0;
     white-space: nowrap;
+}
+
+.time-slot.slot-past {
+    border-style: dashed;
+    background: color-mix(in srgb, var(--surface-2) 58%, var(--bg));
 }
 
 .slot-price.price-tick {
@@ -210,4 +218,126 @@
     .duration-control output { transition: none; }
     .duration-control.is-dragging input[type="range"]::-webkit-slider-thumb,
     .duration-control.is-dragging input[type="range"]::-moz-range-thumb { animation: none; }
+}
+
+.review-report { margin-top: 10px; color: var(--muted, #9eaea6); font-size: .85rem; }
+.review-report summary { width: fit-content; cursor: pointer; }
+.review-report form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.review-report select { min-width: 190px; padding: 8px 10px; border: 1px solid var(--line, #294238); border-radius: 9px; color: inherit; background: var(--surface, #0b1c15); }
+
+/* Quick duration pills & session tabs (no slider / no long scroll) */
+.court-date-form {
+    grid-template-columns: minmax(150px, .75fr) minmax(0, 1.5fr);
+}
+
+.duration-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.duration-pill {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+}
+
+.duration-pill:hover {
+    border-color: var(--green);
+}
+
+.duration-pill.is-active {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--on-green);
+}
+
+.session-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.session-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+}
+
+.session-tab small {
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 500;
+}
+
+.session-tab em {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--green);
+    font-style: normal;
+    font-size: 9px;
+    font-weight: 800;
+    text-align: center;
+}
+
+.session-tab:hover {
+    border-color: var(--green);
+}
+
+.session-tab.is-active {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--on-green);
+}
+
+.session-tab.is-active small {
+    color: var(--on-green);
+    opacity: .85;
+}
+
+.session-tab.is-active em {
+    background: rgba(0, 0, 0, .18);
+    color: var(--on-green);
+}
+
+.time-slot-grid-compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.time-slot-grid-compact .time-slot {
+    min-height: 70px;
+    padding: 9px 10px;
+    gap: 3px;
+}
+
+.time-slot-grid-compact .time-slot[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    .time-slot-grid-compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }

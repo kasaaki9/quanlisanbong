@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -7,25 +8,53 @@ using QuanLySanBong.Models;
 using QuanLySanBong.Data;
 using QuanLySanBong.Services;
 var builder = WebApplication.CreateBuilder(args);
-// Keep per-developer credentials out of the shared appsettings files and source control.
-builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+// Local-only settings stay out of production. Re-add the standard higher-priority
+// providers afterward so environment variables and command-line settings win.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+    builder.Configuration.AddEnvironmentVariables();
+    builder.Configuration.AddCommandLine(args);
+}
+
+var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(defaultConnection))
+    throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection. Configure it through the local settings file or the host's environment variables.");
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<AdminAiAnalyticsService>();
+builder.Services.AddScoped<BookingAvailabilityService>();
 builder.Services.AddHttpClient<PayOSPaymentService>();
 builder.Services.AddSingleton<SePayPaymentService>();
-  builder.Services.AddSingleton<BookingAutomationMonitor>();
+builder.Services.AddSingleton<BookingAutomationMonitor>();
 builder.Services.AddHostedService<BookingAutomationService>();
+var autoStartOllama = builder.Configuration.GetValue<bool?>("Ollama:AutoStart")
+    ?? builder.Environment.IsDevelopment();
+if (autoStartOllama)
+    builder.Services.AddHostedService<OllamaServerService>();
 builder.Services.AddHttpClient("Ollama", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Ollama:BaseUrl"] ?? "http://localhost:11434/");
     client.Timeout = TimeSpan.FromMinutes(3);
 });
-builder.Services.AddHostedService<OllamaServerService>();
+builder.Services.AddHttpClient("CloudAI", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("support-chat", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.AddPolicy("admin-ai-copilot", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
@@ -49,10 +78,57 @@ builder.Services
     });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(defaultConnection));
 
 var app = builder.Build();
+var forwardedHeadersOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedHeadersOptions.KnownNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
+if (app.Environment.IsProduction())
+{
+    var bootstrapUsername = builder.Configuration["BootstrapAdmin:Username"]?.Trim();
+    var bootstrapPassword = builder.Configuration["BootstrapAdmin:Password"];
+    if (!string.IsNullOrWhiteSpace(bootstrapUsername) && !string.IsNullOrWhiteSpace(bootstrapPassword))
+    {
+        if (bootstrapUsername.Length > 50 || bootstrapPassword.Length < 12)
+            throw new InvalidOperationException("BootstrapAdmin requires a username up to 50 characters and a password of at least 12 characters.");
+
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var adminRole = await db.VaiTros.FirstOrDefaultAsync(role => role.TenVaiTro == "Admin");
+        if (adminRole == null)
+        {
+            adminRole = new VaiTro { TenVaiTro = "Admin" };
+            db.VaiTros.Add(adminRole);
+            await db.SaveChangesAsync();
+        }
+
+        var existingAccount = await db.NguoiDungs.FirstOrDefaultAsync(user => user.TenDangNhap == bootstrapUsername);
+        if (existingAccount == null)
+        {
+            var account = new NguoiDung
+            {
+                TenDangNhap = bootstrapUsername,
+                HoTen = "Quản trị viên",
+                TrangThai = true,
+                MaVaiTro = adminRole.MaVaiTro
+            };
+            account.MatKhau = new PasswordHasher<NguoiDung>().HashPassword(account, bootstrapPassword);
+            db.NguoiDungs.Add(account);
+            await db.SaveChangesAsync();
+            app.Logger.LogWarning("Created the initial administrator {Username}. Remove BootstrapAdmin settings from the host now.", bootstrapUsername);
+        }
+        else if (existingAccount.MaVaiTro != adminRole.MaVaiTro)
+        {
+            throw new InvalidOperationException("BootstrapAdmin username already belongs to a non-admin account. Choose a new username; no account was changed.");
+        }
+    }
+}
+
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
@@ -151,6 +227,9 @@ if (app.Environment.IsDevelopment())
                 TenSan = $"Sân {players} người ({(players == 5 ? "A1" : players == 7 ? "B1" : "C1")})",
                 MaLoaiSan = type.MaLoaiSan,
                 MoTa = "Sân cỏ nhân tạo, có đèn chiếu sáng buổi tối.",
+                DiaChi = "Quận 1, Thành phố Hồ Chí Minh",
+                ViDo = players switch { 5 => 10.7765, 7 => 10.7774, _ => 10.7785 },
+                KinhDo = players switch { 5 => 106.7005, 7 => 106.7014, _ => 106.7025 },
                 HinhAnh = image,
                 TrangThai = "Hoạt động"
             });
@@ -198,6 +277,7 @@ if (!app.Environment.IsDevelopment())
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseStatusCodePagesWithReExecute("/Home/HttpError/{0}");
 app.UseRateLimiter();
 
 app.UseAuthentication();

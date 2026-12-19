@@ -25,20 +25,24 @@
         <button class="button button-small location-button" type="button" id="useMyLocation"><i class="bi bi-crosshair"></i> Dùng vị trí của tôi</button>
         <span class="location-status" id="locationStatus" role="status"></span>
     </form>
+    @if (!string.IsNullOrWhiteSpace(Model.FilterWarning))
+    {
+        <div class="checkout-error" role="alert"><i class="bi bi-exclamation-circle"></i> @Model.FilterWarning</div>
+    }
     @if (Model.ViDoNguoiDung.HasValue)
     {
         <p class="location-hint">Đang hiển thị sân trong bán kính @Model.BanKinhGanKm.ToString("0") km. Sân xa hơn hoặc chưa có tọa độ được ẩn. <a asp-controller="SanBong" asp-action="Index" asp-route-soNguoi="@Model.SoNguoi" asp-route-diaDiem="@Model.DiaDiem">Bỏ lọc vị trí</a></p>
     }
     @if (Model.SanBongs.Count == 0)
     {
-        <div class="court-empty"><i class="bi bi-dribbble"></i><h2>@(Model.ViDoNguoiDung.HasValue ? "Chưa có sân gần bạn" : "Chưa có sân phù hợp")</h2><p>@(Model.ViDoNguoiDung.HasValue ? $"Không có sân trong bán kính {Model.BanKinhGanKm:0} km. Sân xa hơn hoặc thiếu tọa độ được ẩn." : "Hiện chưa có sân hoạt động trong danh mục này.")</p>@if (Model.ViDoNguoiDung.HasValue) { <a class="button button-primary" asp-controller="SanBong" asp-action="Index" asp-route-soNguoi="@Model.SoNguoi" asp-route-diaDiem="@Model.DiaDiem">Xem tất cả sân</a> } else { <a class="button button-primary" asp-controller="Home" asp-action="Index">Quay lại trang chủ</a> }</div>
+        <div class="court-empty"><span class="soccer-icon-lg" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 14.5 9.5 14.5 8 10"/><line x1="12" y1="2" x2="12" y2="7"/><line x1="21.5" y1="9" x2="16" y2="10"/><line x1="18" y1="20" x2="14.5" y2="14.5"/><line x1="6" y1="20" x2="9.5" y2="14.5"/><line x1="2.5" y1="9" x2="8" y2="10"/></svg></span><h2>@(Model.ViDoNguoiDung.HasValue ? "Chưa có sân gần bạn" : "Chưa có sân phù hợp")</h2><p>@(Model.ViDoNguoiDung.HasValue ? $"Không có sân trong bán kính {Model.BanKinhGanKm:0} km. Sân xa hơn hoặc thiếu tọa độ được ẩn." : "Hiện chưa có sân hoạt động trong danh mục này.")</p>@if (Model.ViDoNguoiDung.HasValue) { <a class="button button-primary" asp-controller="SanBong" asp-action="Index" asp-route-soNguoi="@Model.SoNguoi" asp-route-diaDiem="@Model.DiaDiem">Xem tất cả sân</a> } else { <a class="button button-primary" asp-controller="Home" asp-action="Index">Quay lại trang chủ</a> }</div>
     }
     else
     {
         <div class="court-grid">
             @foreach (var san in Model.SanBongs)
             {
-                <article class="field-card court-list-card"><a class="field-photo" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@san.MaSan"><img src="@san.HinhAnh" alt="@san.TenSan" loading="lazy" /><span class="field-type">@san.TenLoaiSan</span><span class="photo-arrow"><i class="bi bi-arrow-up-right"></i></span></a><div class="field-details"><div class="field-title-row"><div><h3>@san.TenSan</h3><p><i class="bi bi-geo-alt"></i> @(san.DiaChi ?? san.MoTa ?? "Chưa cập nhật địa chỉ")</p></div><span class="people-tag">@san.SoNguoi người</span></div>@if (san.KhoangCachKm.HasValue) { <span class="court-distance"><i class="bi bi-signpost-2"></i> @san.KhoangCachKm.Value.ToString("0.0") km</span> }<div class="field-card-footer"><span class="price-caption">Giá từ<strong>@(san.GiaTu.HasValue ? san.GiaTu.Value.ToString("N0") + " đ/giờ" : "Liên hệ")</strong></span><a class="button button-small" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@san.MaSan">Chi tiết sân <i class="bi bi-arrow-right"></i></a></div></div></article>
+                <article class="field-card court-list-card"><a class="field-photo" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@san.MaSan"><img src="@san.HinhAnh" alt="@san.TenSan" loading="lazy" /><span class="field-type">@san.TenLoaiSan</span><span class="photo-arrow"><i class="bi bi-arrow-up-right"></i></span></a><div class="field-details"><div class="field-title-row"><div><h3>@san.TenSan</h3><p><i class="bi bi-geo-alt"></i> @(!string.IsNullOrWhiteSpace(san.DiaChi) ? san.DiaChi : !string.IsNullOrWhiteSpace(san.MoTa) ? san.MoTa : "Chưa cập nhật địa chỉ")</p></div><span class="people-tag">@san.SoNguoi người</span></div>@if (san.KhoangCachKm.HasValue) { <span class="court-distance"><i class="bi bi-signpost-2"></i> @san.KhoangCachKm.Value.ToString("0.0") km</span> }<div class="field-card-footer"><span class="price-caption">Giá từ<strong>@(san.GiaTu.HasValue ? MoneyFormat.Vnd(san.GiaTu.Value) + " đ/giờ" : "Liên hệ")</strong></span><a class="button button-small" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@san.MaSan">Xem sân <i class="bi bi-arrow-right"></i></a></div></div></article>
             }
         </div>
     }

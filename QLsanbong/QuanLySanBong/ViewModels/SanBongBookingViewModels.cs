@@ -8,6 +8,7 @@ public class SanBongListViewModel
     public double? ViDoNguoiDung { get; set; }
     public double? KinhDoNguoiDung { get; set; }
     public double BanKinhGanKm { get; set; } = 15;
+    public string? FilterWarning { get; set; }
     public List<SanBongCardViewModel> SanBongs { get; set; } = new();
 }
 
@@ -40,6 +41,7 @@ public class SanBongDetailViewModel
     public decimal? GiaTu { get; set; }
     public double DiemTrungBinh { get; set; }
     public int SoDanhGia { get; set; }
+    public bool CoTheDanhGia { get; set; }
     public List<SanBongSlotViewModel> KhungGios { get; set; } = new();
     public List<SanBongReviewViewModel> DanhGias { get; set; } = new();
 }
@@ -51,10 +53,26 @@ public class SanBongSlotViewModel
     public decimal GiaMoiGio { get; set; }
     public decimal TongTien { get; set; }
     public bool ConTrong { get; set; }
+    public bool DaQuaGio { get; set; }
+    public bool QuaSatGio { get; set; }
+    public bool NgoaiGio { get; set; }
+    public List<SanBongDurationOptionViewModel> ThoiLuongOptions { get; set; } = new();
+}
+
+public class SanBongDurationOptionViewModel
+{
+    public int Phut { get; set; }
+    public decimal TongTien { get; set; }
+    public bool TrongGioHoatDong { get; set; }
+    public bool ConTrong { get; set; }
+    public string TrangThai { get; set; } = "ngoai-gio";
 }
 
 public class SanBongReviewViewModel
 {
+    public int MaDanhGia { get; set; }
+    public int MaNguoiDung { get; set; }
+    public bool LaCuaToi { get; set; }
     public string TenNguoiDung { get; set; } = string.Empty;
     public int SoSao { get; set; }
     public string NoiDung { get; set; } = string.Empty;

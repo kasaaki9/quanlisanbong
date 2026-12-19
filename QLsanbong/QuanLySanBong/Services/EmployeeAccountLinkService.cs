@@ -33,7 +33,9 @@ public static class EmployeeAccountLinkService
             employee.HoTen = account.HoTen;
             employee.Email = account.Email;
             employee.SoDienThoai = account.SoDienThoai;
-            if (string.IsNullOrWhiteSpace(employee.ChucVu)) employee.ChucVu = roleName;
+            employee.ChucVu = roleName;
+            employee.TrangThai = account.TrangThai;
+            employee.LyDoKhoa = account.LyDoKhoa;
         }
 
         return employee;
@@ -92,5 +94,26 @@ public static class EmployeeAccountLinkService
             if (byPhone.Count == 1)
                 employee.MaNguoiDung = byPhone[0].MaNguoiDung;
         }
+    }
+
+    public static async Task SyncAccountFromEmployeeAsync(AppDbContext db, NhanVien employee)
+    {
+        if (!employee.MaNguoiDung.HasValue) return;
+
+        var account = await db.NguoiDungs.Include(x => x.VaiTro)
+            .FirstOrDefaultAsync(x => x.MaNguoiDung == employee.MaNguoiDung.Value);
+        if (account == null) return;
+
+        account.HoTen = employee.HoTen;
+        account.Email = employee.Email;
+        account.SoDienThoai = employee.SoDienThoai;
+        account.TrangThai = employee.TrangThai;
+        account.LyDoKhoa = employee.LyDoKhoa;
+
+        var desiredRoleName = employee.ChucVu?.Contains("thu ngân", StringComparison.OrdinalIgnoreCase) == true
+            ? "Nhân viên thu ngân"
+            : "Nhân viên";
+        var role = await db.VaiTros.FirstOrDefaultAsync(x => x.TenVaiTro == desiredRoleName);
+        if (role != null) account.MaVaiTro = role.MaVaiTro;
     }
 }

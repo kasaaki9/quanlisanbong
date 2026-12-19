@@ -89,6 +89,11 @@ public partial class AdminController
             }
         }
 
+        if (entity is DichVu service && string.IsNullOrWhiteSpace(service.DonViTinh))
+            service.DonViTinh = ServiceUnitRules.Infer(service.TenDichVu);
+        if (entity is CaLamViec shift)
+            shift.TenCa = ShiftNameRules.AlignStandardShiftName(shift.TenCa, shift.ThoiGianBatDau);
+
         if (entity is NguoiDung user)
         {
             var password = form["MatKhau"].ToString();
@@ -116,6 +121,22 @@ public partial class AdminController
         if (!Validator.TryValidateObject(entity, new ValidationContext(entity), validation, true))
             foreach (var error in validation)
                 ModelState.AddModelError("", error.ErrorMessage ?? "Dữ liệu chưa hợp lệ.");
+
+        if (entity is LoaiSan newCourtType && CourtDataRules.ValidateType(newCourtType) is { } typeError)
+            ModelState.AddModelError(nameof(LoaiSan.SoLuongToiDa), typeError);
+        if (entity is SanBong newCourt && CourtDataRules.ValidateCourt(newCourt) is { } courtError)
+            ModelState.AddModelError(nameof(SanBong.DiaChi), courtError);
+
+        BookingAvailabilityResult? bookingAvailability = null;
+        if (entity is PhieuDatSan newBooking)
+        {
+            bookingAvailability = await _availability.CheckAsync(newBooking.MaSan, newBooking.NgayDat,
+                newBooking.GioBatDau, newBooking.GioKetThuc);
+            if (!bookingAvailability.IsAvailable || !bookingAvailability.TotalPrice.HasValue)
+                ModelState.AddModelError(string.Empty, bookingAvailability.Error ?? "Khung giờ không khả dụng.");
+            else
+                newBooking.TongTienSan = bookingAvailability.TotalPrice.Value;
+        }
 
         if (entity is LichLam newSchedule)
         {
@@ -161,7 +182,18 @@ public partial class AdminController
                 return RedirectToAction(nameof(Module), new { id });
             }
 
-            await using var transaction = await _db.Database.BeginTransactionAsync();
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            if (entity is PhieuDatSan bookingToCreate)
+            {
+                bookingAvailability = await _availability.CheckAsync(bookingToCreate.MaSan, bookingToCreate.NgayDat,
+                    bookingToCreate.GioBatDau, bookingToCreate.GioKetThuc);
+                if (!bookingAvailability.IsAvailable || !bookingAvailability.TotalPrice.HasValue)
+                {
+                    ModelState.AddModelError(string.Empty, bookingAvailability.Error ?? "Khung giờ vừa được đặt. Hãy chọn khung giờ khác.");
+                    return await RebuildCreateView();
+                }
+                bookingToCreate.TongTienSan = bookingAvailability.TotalPrice.Value;
+            }
             if (entity is NhanVien newEmployee)
                 await EmployeeAccountLinkService.LinkEmployeeToExistingAccountAsync(_db, newEmployee);
 

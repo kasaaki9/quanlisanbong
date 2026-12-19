@@ -3174,3 +3174,12 @@ D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\VerifyDurationVisual\run
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\VerifyDurationVisual\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\VerifyDurationVisual\runtimes\browser\lib\net8.0\System.Text.Encodings.Web.dll
 D:\NET108\GIT\quanlisanbong\QLsanbong\QuanLySanBong\bin\VerifyDurationVisual\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\appsettings.Development.json
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\appsettings.json
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\appsettings.Local.json
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\QuanLySanBong.staticwebassets.runtime.json
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\QuanLySanBong.staticwebassets.endpoints.json
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\QuanLySanBong.deps.json
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\QuanLySanBong.runtimeconfig.json
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\QuanLySanBong.dll
+C:\Users\Hieu\AppData\Local\Temp\quanlisanbong-admin-ai-build\QuanLySanBong.pdb

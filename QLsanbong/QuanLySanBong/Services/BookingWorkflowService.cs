@@ -2,6 +2,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
+using QuanLySanBong.Utilities;
 
 namespace QuanLySanBong.Services;
 
@@ -23,62 +24,43 @@ public sealed class BookingWorkflowService
             return new(false, "Không tìm thấy phiếu đặt sân.");
         if (booking.TrangThai != "Chờ xác nhận")
             return new(false, "Phiếu này không còn ở trạng thái chờ xác nhận.");
-        if (booking.NgayDat.Date.Add(booking.GioKetThuc) <= DateTime.Now)
+        var durationMinutes = (booking.GioKetThuc - booking.GioBatDau).TotalMinutes;
+        if (booking.GioBatDau < TimeSpan.Zero || booking.GioKetThuc >= TimeSpan.FromDays(1) ||
+            booking.GioKetThuc <= booking.GioBatDau || durationMinutes != Math.Truncate(durationMinutes) ||
+            !BookingAvailabilityService.IsDurationAllowed((int)durationMinutes))
+            return new(false, "Không thể xác nhận vì giờ bắt đầu, giờ kết thúc hoặc thời lượng của phiếu không hợp lệ.");
+        if (booking.NgayDat.Date.Add(booking.GioKetThuc) <= BookingAvailabilityService.BusinessNow.DateTime)
             return new(false, "Khung giờ của phiếu này đã kết thúc nên không thể xác nhận.");
 
-        var hasConfirmedConflict = await _db.PhieuDatSans.AnyAsync(existing =>
+        var otherBookings = await _db.PhieuDatSans.AsNoTracking()
+            .Where(existing =>
             existing.MaPhieu != booking.MaPhieu &&
             existing.MaSan == booking.MaSan &&
-            existing.NgayDat == booking.NgayDat &&
-            (existing.TrangThai == "Đã xác nhận" || existing.TrangThai == "Đã hoàn thành") &&
-            existing.GioBatDau < booking.GioKetThuc &&
-            existing.GioKetThuc > booking.GioBatDau);
-        if (hasConfirmedConflict)
-            return new(false, "Sân đã có phiếu được xác nhận trong khung giờ này.");
-
-        var invoice = await _db.HoaDons.FirstOrDefaultAsync(x => x.MaPhieu == bookingId);
-        if (invoice == null)
-        {
-            invoice = new HoaDon
-            {
-                MaPhieu = booking.MaPhieu,
-                MaNhanVienLap = employeeId,
-                NgayLap = DateTime.Now,
-                TongTienSan = booking.TongTienSan,
-                TongTienDichVu = booking.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia),
-                TongCong = booking.TongTienSan + booking.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia),
-                TrangThai = false
-            };
-            _db.HoaDons.Add(invoice);
-            foreach (var selectedService in booking.DichVuDatSans)
-            {
-                invoice.ChiTietHoaDons.Add(new ChiTietHoaDon
-                {
-                    MaDichVu = selectedService.MaDichVu,
-                    SoLuong = selectedService.SoLuong,
-                    DonGia = selectedService.DonGia,
-                    ThanhTien = selectedService.SoLuong * selectedService.DonGia
-                });
-            }
-        }
+            existing.NgayDat == booking.NgayDat)
+            .Select(existing => new BookingInterval(existing.MaPhieu, existing.GioBatDau,
+                existing.GioKetThuc, existing.TrangThai))
+            .ToListAsync();
+        if (BookingAvailabilityService.HasConflict(otherBookings, booking.GioBatDau, booking.GioKetThuc))
+            return new(false, "Sân đã có phiếu đang giữ một phần hoặc toàn bộ khung giờ này. Hãy kiểm tra lịch trước khi xác nhận.");
 
         booking.TrangThai = "Đã xác nhận";
         await _db.SaveChangesAsync();
 
         if (actorUserId.HasValue)
             _db.LichSus.Add(ActivityLogService.Create(actorUserId.Value, "Xác nhận đặt sân",
-                $"Đã xác nhận phiếu #{booking.MaPhieu}, sân #{booking.MaSan}, hóa đơn #{invoice.MaHoaDon}.",
-                fieldId: booking.MaSan, bookingId: booking.MaPhieu, invoiceId: invoice.MaHoaDon));
+                $"Đã xác nhận phiếu #{booking.MaPhieu}, sân #{booking.MaSan}.",
+                fieldId: booking.MaSan, bookingId: booking.MaPhieu));
 
         var customerAccount = await FindCustomerAccountAsync(booking);
         if (customerAccount != null)
         {
+            var estimatedTotal = booking.TongTienSan + booking.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia);
             _db.ThongBaos.Add(new ThongBao
             {
                 MaNguoiDung = customerAccount.MaNguoiDung,
                 NgayGui = DateTime.Now,
                 TrangThai = false,
-                NoiDung = $"Phiếu đặt sân #{booking.MaPhieu} đã được xác nhận. Hóa đơn tạm tính #{invoice.MaHoaDon} là {invoice.TongCong:N0} đ; bạn thanh toán sau khi trận đấu hoàn tất."
+                NoiDung = $"Phiếu đặt sân #{booking.MaPhieu} đã được xác nhận. Tạm tính {MoneyFormat.Vnd(estimatedTotal)} đ; hóa đơn sẽ được lập sau khi trận đấu hoàn tất."
             });
         }
 
@@ -86,8 +68,8 @@ public sealed class BookingWorkflowService
 
         await transaction.CommitAsync();
         var message = customerAccount == null
-            ? $"Đã xác nhận phiếu #{booking.MaPhieu} và tạo hóa đơn #{invoice.MaHoaDon}; chưa tìm thấy tài khoản để gửi thông báo."
-            : $"Đã xác nhận phiếu #{booking.MaPhieu}, tạo hóa đơn #{invoice.MaHoaDon} và gửi thông báo cho khách.";
+            ? $"Đã xác nhận phiếu #{booking.MaPhieu}; chưa tìm thấy tài khoản để gửi thông báo."
+            : $"Đã xác nhận phiếu #{booking.MaPhieu} và gửi thông báo cho khách.";
         return new(true, message, customerAccount != null);
     }
 
@@ -95,12 +77,23 @@ public sealed class BookingWorkflowService
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var booking = await _db.PhieuDatSans.Include(x => x.KhachHang).Include(x => x.DichVuDatSans)
+            .Include(x => x.HoaDon).ThenInclude(x => x!.ChiTietHoaDons)
             .Include(x => x.NguoiDungDat).ThenInclude(x => x!.VaiTro)
             .FirstOrDefaultAsync(x => x.MaPhieu == bookingId);
         if (booking == null)
             return new(false, "Không tìm thấy phiếu đặt sân.");
-        if (booking.TrangThai != "Chờ xác nhận")
-            return new(false, "Chỉ có thể hủy phiếu đang chờ xác nhận.");
+        if (booking.TrangThai is not ("Chờ xác nhận" or "Đã xác nhận"))
+            return new(false, "Chỉ có thể hủy phiếu đang chờ xác nhận hoặc đã xác nhận.");
+        if (booking.HoaDon is { TrangThai: true })
+            return new(false, "Không thể hủy phiếu đã có hóa đơn thanh toán.");
+
+        if (booking.HoaDon != null)
+        {
+            var invoiceLogs = await _db.LichSus.Where(x => x.MaHoaDon == booking.HoaDon.MaHoaDon).ToListAsync();
+            foreach (var log in invoiceLogs) log.MaHoaDon = null;
+            _db.ChiTietHoaDons.RemoveRange(booking.HoaDon.ChiTietHoaDons);
+            _db.HoaDons.Remove(booking.HoaDon);
+        }
 
         booking.TrangThai = "Đã hủy";
         if (!string.IsNullOrWhiteSpace(reason))
@@ -181,10 +174,11 @@ public sealed class BookingWorkflowService
         return new(true, $"Đã hủy phiếu đặt sân #{booking.MaPhieu}.");
     }
 
-    public async Task<BookingWorkflowResult> CompleteAsync(int bookingId, int? actorUserId = null)
+    public async Task<BookingWorkflowResult> CompleteAsync(int bookingId, int? actorUserId = null, int? employeeId = null)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var booking = await _db.PhieuDatSans.Include(x => x.KhachHang)
+            .Include(x => x.DichVuDatSans)
             .Include(x => x.NguoiDungDat).ThenInclude(x => x!.VaiTro)
             .Include(x => x.HoaDon)
             .FirstOrDefaultAsync(x => x.MaPhieu == bookingId);
@@ -192,14 +186,40 @@ public sealed class BookingWorkflowService
             return new(false, "Không tìm thấy phiếu đặt sân.");
         if (booking.TrangThai != "Đã xác nhận")
             return new(false, "Chỉ có thể hoàn tất phiếu đã được xác nhận.");
-        if (booking.HoaDon == null)
-            return new(false, "Phiếu chưa có hóa đơn. Hãy xác nhận phiếu trước.");
+
+        var invoice = booking.HoaDon;
+        if (invoice == null)
+        {
+            var serviceTotal = booking.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia);
+            invoice = new HoaDon
+            {
+                MaPhieu = booking.MaPhieu,
+                MaNhanVienLap = employeeId,
+                NgayLap = DateTime.Now,
+                TongTienSan = booking.TongTienSan,
+                TongTienDichVu = serviceTotal,
+                TongCong = booking.TongTienSan + serviceTotal,
+                TrangThai = false
+            };
+            _db.HoaDons.Add(invoice);
+            foreach (var selectedService in booking.DichVuDatSans)
+            {
+                invoice.ChiTietHoaDons.Add(new ChiTietHoaDon
+                {
+                    MaDichVu = selectedService.MaDichVu,
+                    SoLuong = selectedService.SoLuong,
+                    DonGia = selectedService.DonGia,
+                    ThanhTien = selectedService.SoLuong * selectedService.DonGia
+                });
+            }
+            await _db.SaveChangesAsync();
+        }
 
         booking.TrangThai = "Đã hoàn thành";
         if (actorUserId.HasValue)
             _db.LichSus.Add(ActivityLogService.Create(actorUserId.Value, "Hoàn tất trận đấu",
-                $"Đã đánh dấu hoàn tất phiếu #{booking.MaPhieu}; hóa đơn #{booking.HoaDon.MaHoaDon} chờ thanh toán.",
-                fieldId: booking.MaSan, bookingId: booking.MaPhieu, invoiceId: booking.HoaDon.MaHoaDon));
+                $"Đã đánh dấu hoàn tất phiếu #{booking.MaPhieu}; hóa đơn #{invoice.MaHoaDon} chờ thanh toán.",
+                fieldId: booking.MaSan, bookingId: booking.MaPhieu, invoiceId: invoice.MaHoaDon));
 
         var customerAccount = await FindCustomerAccountAsync(booking);
         if (customerAccount != null)
@@ -208,14 +228,14 @@ public sealed class BookingWorkflowService
                 MaNguoiDung = customerAccount.MaNguoiDung,
                 NgayGui = DateTime.Now,
                 TrangThai = false,
-                NoiDung = $"Trận đấu ở phiếu #{booking.MaPhieu} đã hoàn tất. Hóa đơn #{booking.HoaDon.MaHoaDon} tổng {booking.HoaDon.TongCong:N0} đ đang chờ thanh toán."
+                NoiDung = $"Trận đấu ở phiếu #{booking.MaPhieu} đã hoàn tất. Hóa đơn #{invoice.MaHoaDon} tổng {MoneyFormat.Vnd(invoice.TongCong)} đ đang chờ thanh toán."
             });
 
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
         return new(true, customerAccount == null
-            ? $"Đã hoàn tất phiếu #{booking.MaPhieu}; chưa tìm thấy tài khoản khách để gửi thông báo."
-            : $"Đã hoàn tất phiếu #{booking.MaPhieu} và thông báo khách thanh toán hóa đơn.", customerAccount != null);
+            ? $"Đã hoàn tất phiếu #{booking.MaPhieu} và lập hóa đơn #{invoice.MaHoaDon}; chưa tìm thấy tài khoản khách để gửi thông báo."
+            : $"Đã hoàn tất phiếu #{booking.MaPhieu}, lập hóa đơn #{invoice.MaHoaDon} và thông báo khách thanh toán.", customerAccount != null);
     }
 
     private async Task RestoreServiceStockAsync(PhieuDatSan booking)

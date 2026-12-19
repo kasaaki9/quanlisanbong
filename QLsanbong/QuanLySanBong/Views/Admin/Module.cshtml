@@ -28,8 +28,13 @@
                 var currentStatus = row.Values.LastOrDefault();
                 var isProtectedAdminAccount = Model.Id == "nguoi-dung" &&
                     string.Equals(row.Values.ElementAtOrDefault(0), "admin", StringComparison.OrdinalIgnoreCase);
+                var isProtectedRole = Model.Id == "vai-tro" &&
+                    (row.Values.ElementAtOrDefault(0) is "Admin" or "Super Admin" or "Quản trị viên" or "Quản lý sân" or "Nhân viên" or "Nhân viên thu ngân" or "Khách hàng");
                 var canEditRow = canEdit && (Model.Id != "phieu-dat-san" || currentStatus == "Chờ xác nhận");
                 var invoiceStatus = Model.Id == "phieu-dat-san" ? row.Values.ElementAtOrDefault(Model.Headers.Count - 2) : null;
+                var canDeleteBookingRow = Model.Id != "phieu-dat-san" ||
+                    (currentStatus is not ("Đã hoàn thành" or "Đã xác nhận") && invoiceStatus != "Đã thanh toán");
+                var reviewBookingCode = Model.Id == "danh-gia" ? row.Values.ElementAtOrDefault(4) : null;
                 var invoiceBookingStatus = Model.Id == "hoa-don" ? row.Values.ElementAtOrDefault(Model.Headers.Count - 2) : null;
                 var requestedPaymentMethod = Model.Id == "hoa-don" ? row.Values.ElementAtOrDefault(Model.Headers.Count - 4) : null;
                 var isLocked = Model.Id switch
@@ -46,6 +51,18 @@
                     {
                         <td><div class="module-row-actions">
                             <button type="button" class="module-action-view module-detail-button" data-detail-module="@Model.Id" data-detail-key="@row.Key" title="Xem chi tiết"><i class="bi bi-eye"></i><span>Chi tiết</span></button>
+                            @if (!isStaff && Model.Id == "danh-gia")
+                            {
+                                if (currentStatus == "Chờ duyệt" && reviewBookingCode != "—")
+                                {
+                                    <form asp-controller="Admin" asp-action="KiemDuyetDanhGia" asp-route-key="@row.Key" asp-route-trangThai="Đã duyệt" method="post">@Html.AntiForgeryToken()<button class="module-action-confirm" type="submit" title="Duyệt đánh giá"><i class="bi bi-check-circle"></i><span>Duyệt</span></button></form>
+                                }
+                                if (currentStatus != "Ẩn")
+                                {
+                                    <form asp-controller="Admin" asp-action="KiemDuyetDanhGia" asp-route-key="@row.Key" asp-route-trangThai="Ẩn" method="post" onsubmit="return confirm('Ẩn đánh giá này khỏi trang khách hàng?')">@Html.AntiForgeryToken()<button class="module-action-cancel" type="submit" title="Ẩn đánh giá"><i class="bi bi-eye-slash"></i><span>Ẩn</span></button></form>
+                                }
+                                <form asp-controller="Admin" asp-action="XoaDanhGia" asp-route-key="@row.Key" method="post" onsubmit="return confirm('Xóa vĩnh viễn đánh giá này?')">@Html.AntiForgeryToken()<button class="module-action-delete" type="submit" title="Xóa đánh giá"><i class="bi bi-trash"></i><span>Xóa</span></button></form>
+                            }
                             @if (staffBookingActions)
                             {
                                 @if (currentStatus == "Chờ xác nhận")
@@ -83,10 +100,17 @@
                             }
                             @if (canManage && Model.Id == "phieu-dat-san" && currentStatus == "Đã xác nhận")
                             {
-                                <form asp-controller="Admin" asp-action="CompleteBooking" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Đánh dấu trận đấu đã hoàn tất?')">
+                                <form asp-controller="Admin" asp-action="CompleteBooking" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Đánh dấu trận đấu đã hoàn tất và lập hóa đơn?')">
                                     @Html.AntiForgeryToken()
                                     <button class="module-action-invoice" type="submit" title="Hoàn tất trận đấu"><i class="bi bi-check2-all"></i><span>Hoàn tất</span></button>
                                 </form>
+                                @if (invoiceStatus != "Đã thanh toán")
+                                {
+                                    <form asp-controller="Admin" asp-action="CancelBooking" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Hủy phiếu đã xác nhận này?')">
+                                        @Html.AntiForgeryToken()
+                                        <button class="module-action-cancel" type="submit" title="Hủy phiếu"><i class="bi bi-x-circle"></i><span>Hủy</span></button>
+                                    </form>
+                                }
                             }
                             @if (invoicePaymentActions && currentStatus == "Chưa thanh toán" && (invoiceBookingStatus == "Đã xác nhận" || invoiceBookingStatus == "Đã hoàn thành"))
                             {
@@ -121,7 +145,10 @@
                                 {
                                     <a class="module-action-edit" asp-controller="Admin" asp-action="Sua" asp-route-id="@Model.Id" asp-route-key="@row.Key" title="Sửa"><i class="bi bi-pencil-square"></i><span>Sửa</span></a>
                                 }
-                                <form asp-controller="Admin" asp-action="Xoa" asp-route-id="@Model.Id" asp-route-key="@row.Key" method="post" onsubmit="return confirm('Bạn chắc chắn muốn xóa bản ghi này?')">@Html.AntiForgeryToken()<button class="module-action-delete" type="submit" title="Xóa"><i class="bi bi-trash"></i><span>Xóa</span></button></form>
+                                @if (canDeleteBookingRow && !isProtectedRole)
+                                {
+                                    <form asp-controller="Admin" asp-action="Xoa" asp-route-id="@Model.Id" asp-route-key="@row.Key" method="post" onsubmit="return confirm('Bạn chắc chắn muốn xóa bản ghi này?')">@Html.AntiForgeryToken()<button class="module-action-delete" type="submit" title="Xóa"><i class="bi bi-trash"></i><span>Xóa</span></button></form>
+                                }
                             }
                         </div></td>
                     }

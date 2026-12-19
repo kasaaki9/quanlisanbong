@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
 using QuanLySanBong.Services;
+using QuanLySanBong.Utilities;
 using QuanLySanBong.ViewModels;
 
 namespace QuanLySanBong.Controllers;
@@ -63,11 +64,11 @@ public partial class AdminController
                 AddHighlight(result, "Khung giá", prices.Count.ToString(), "bi-tag");
                 AddHighlight(result, "Lượt đặt gần đây", bookings.Count.ToString(), "bi-calendar-check", "blue");
                 AddHighlight(result, "Hoạt động ghi nhận", activities.Count.ToString(), "bi-activity", "purple");
-                AddSection(result, "Thông tin sân", "bi-card-text", ("Tên sân", item.TenSan), ("Loại sân", item.LoaiSan?.TenLoaiSan ?? "—"), ("Trạng thái", item.TrangThai), ("Mô tả", item.MoTa ?? "Chưa có mô tả"));
-                AddSection(result, "Địa điểm", "bi-geo-alt", ("Địa chỉ", item.DiaChi ?? "Chưa cập nhật"), ("Tọa độ", item.ViDo.HasValue && item.KinhDo.HasValue ? $"{item.ViDo:0.####}, {item.KinhDo:0.####}" : "Chưa cập nhật"));
+                AddSection(result, "Thông tin sân", "bi-card-text", ("Tên sân", item.TenSan), ("Loại sân", item.LoaiSan?.TenLoaiSan ?? "—"), ("Sức chứa", item.LoaiSan == null ? "Chưa gán loại sân" : item.LoaiSan.SoLuongToiDa + " người"), ("Trạng thái", item.TrangThai), ("Mô tả", item.MoTa ?? "Chưa có mô tả"));
+                AddSection(result, "Địa điểm", "bi-geo-alt", ("Địa chỉ", string.IsNullOrWhiteSpace(item.DiaChi) ? "Chưa cập nhật địa chỉ" : item.DiaChi), ("Tọa độ", item.ViDo.HasValue && item.KinhDo.HasValue ? $"{item.ViDo:0.####}, {item.KinhDo:0.####}" : "Chưa cập nhật"));
                 AddRelated(result, "loai-san", item.MaLoaiSan, item.LoaiSan?.TenLoaiSan ?? "Loại sân", "Mở danh mục loại sân", "bi-diagram-3");
                 foreach (var price in prices)
-                    AddRelated(result, "bang-gia", price.MaGia, $"{price.GioBatDau:hh':'mm} – {price.GioKetThuc:hh':'mm}", $"{price.GiaTien:N0} đ · {price.LoaiNgay ?? "Tất cả ngày"}", "bi-tag");
+                    AddRelated(result, "bang-gia", price.MaGia, $"{price.GioBatDau:hh':'mm} – {price.GioKetThuc:hh':'mm}", $"{MoneyFormat.Vnd(price.GiaTien)} đ · {price.LoaiNgay ?? "Tất cả ngày"}", "bi-tag");
                 foreach (var booking in bookings)
                     AddRelated(result, "phieu-dat-san", booking.MaPhieu, $"Phiếu #{booking.MaPhieu} · {booking.NgayDat:dd/MM/yyyy}", $"{booking.KhachHang?.HoTen ?? "Khách vãng lai"} · {booking.TrangThai}", "bi-calendar-check", booking.TrangThai);
                 foreach (var activity in activities)
@@ -82,9 +83,9 @@ public partial class AdminController
                 var item = await _db.BangGias.AsNoTracking().Include(x => x.SanBong).ThenInclude(x => x!.LoaiSan).FirstOrDefaultAsync(x => x.MaGia == key);
                 if (item == null) break;
                 result = NewDetail(id, key, item.SanBong?.TenSan ?? "Khung giá", "Giá thuê theo khung giờ và loại ngày áp dụng.", "bi-tag", item.LoaiNgay ?? "Tất cả ngày");
-                AddHighlight(result, "Giá thuê", item.GiaTien.ToString("N0") + " đ", "bi-currency-exchange");
+                AddHighlight(result, "Giá thuê", MoneyFormat.Vnd(item.GiaTien) + " đ", "bi-currency-exchange");
                 AddHighlight(result, "Khung giờ", $"{item.GioBatDau:hh':'mm} – {item.GioKetThuc:hh':'mm}", "bi-clock", "blue");
-                AddSection(result, "Chi tiết khung giá", "bi-receipt", ("Sân áp dụng", item.SanBong?.TenSan ?? "—"), ("Loại sân", item.SanBong?.LoaiSan?.TenLoaiSan ?? "—"), ("Bắt đầu", item.GioBatDau.ToString(@"hh\:mm")), ("Kết thúc", item.GioKetThuc.ToString(@"hh\:mm")), ("Loại ngày", item.LoaiNgay ?? "Tất cả ngày"), ("Giá", item.GiaTien.ToString("N0") + " đ"));
+                AddSection(result, "Chi tiết khung giá", "bi-receipt", ("Sân áp dụng", item.SanBong?.TenSan ?? "—"), ("Loại sân", item.SanBong?.LoaiSan?.TenLoaiSan ?? "—"), ("Bắt đầu", item.GioBatDau.ToString(@"hh\:mm")), ("Kết thúc", item.GioKetThuc.ToString(@"hh\:mm")), ("Loại ngày", item.LoaiNgay ?? "Tất cả ngày"), ("Giá", MoneyFormat.Vnd(item.GiaTien) + " đ"));
                 if (item.SanBong != null) AddRelated(result, "san-bong", item.MaSan, item.SanBong.TenSan, item.SanBong.LoaiSan?.TenLoaiSan ?? "Sân bóng", "bi-dribbble", item.SanBong.TrangThai);
                 break;
             }
@@ -124,7 +125,7 @@ public partial class AdminController
                 foreach (var booking in bookings)
                 {
                     AddRelated(result, "phieu-dat-san", booking.MaPhieu, $"Phiếu #{booking.MaPhieu} · {booking.NgayDat:dd/MM/yyyy}", $"{booking.SanBong?.TenSan ?? "Sân"} · {booking.TrangThai}", "bi-calendar-check", booking.TrangThai);
-                    if (booking.HoaDon != null) AddRelated(result, "hoa-don", booking.HoaDon.MaHoaDon, $"Hóa đơn #{booking.HoaDon.MaHoaDon}", $"{booking.HoaDon.TongCong:N0} đ · {(booking.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")}", "bi-receipt", booking.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
+                    if (booking.HoaDon != null) AddRelated(result, "hoa-don", booking.HoaDon.MaHoaDon, $"Hóa đơn #{booking.HoaDon.MaHoaDon}", $"{MoneyFormat.Vnd(booking.HoaDon.TongCong)} đ · {(booking.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")}", "bi-receipt", booking.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
                 }
                 break;
             }
@@ -135,21 +136,21 @@ public partial class AdminController
                 if (item == null) break;
                 result = NewDetail(id, key, "Phiếu đặt sân #" + key, $"{item.KhachHang?.HoTen ?? "Khách vãng lai"} · {item.SanBong?.TenSan ?? "Sân"}", "bi-calendar2-check", item.TrangThai);
                 var serviceTotal = item.DichVuDatSans.Sum(x => x.SoLuong * x.DonGia);
-                AddHighlight(result, "Tổng dự kiến", (item.HoaDon?.TongCong ?? item.TongTienSan + serviceTotal).ToString("N0") + " đ", "bi-currency-exchange");
+                AddHighlight(result, "Tổng dự kiến", MoneyFormat.Vnd(item.HoaDon?.TongCong ?? item.TongTienSan + serviceTotal) + " đ", "bi-currency-exchange");
                 AddHighlight(result, "Ngày chơi", item.NgayDat.ToString("dd/MM/yyyy"), "bi-calendar-event", "blue");
                 AddSection(result, "Lịch đặt", "bi-clock-history", ("Ngày đặt", item.NgayDat.ToString("dddd, dd/MM/yyyy")), ("Khung giờ", $"{item.GioBatDau:hh':'mm} – {item.GioKetThuc:hh':'mm}"), ("Ngày tạo phiếu", item.NgayTao.ToString("dd/MM/yyyy HH:mm")), ("Trạng thái", item.TrangThai));
-                AddSection(result, "Thanh toán", "bi-wallet2", ("Tiền sân", item.TongTienSan.ToString("N0") + " đ"), ("Tiền dịch vụ", serviceTotal.ToString("N0") + " đ"), ("Tổng dự kiến", (item.HoaDon?.TongCong ?? item.TongTienSan + serviceTotal).ToString("N0") + " đ"), ("Hóa đơn", item.HoaDon == null ? "Chưa lập" : "#" + item.HoaDon.MaHoaDon), ("Tình trạng", item.HoaDon == null ? "Chưa lập hóa đơn" : item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán"), ("Ghi chú", item.GhiChu ?? "Không có"));
+                AddSection(result, "Thanh toán", "bi-wallet2", ("Tiền sân", MoneyFormat.Vnd(item.TongTienSan) + " đ"), ("Tiền dịch vụ", MoneyFormat.Vnd(serviceTotal) + " đ"), ("Tổng dự kiến", MoneyFormat.Vnd(item.HoaDon?.TongCong ?? item.TongTienSan + serviceTotal) + " đ"), ("Hóa đơn", item.HoaDon == null ? "Chưa lập" : "#" + item.HoaDon.MaHoaDon), ("Tình trạng", item.HoaDon == null ? "Chưa lập hóa đơn" : item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán"), ("Ghi chú", item.GhiChu ?? "Không có"));
                 if (item.DichVuDatSans.Count > 0)
                 {
                     AddSection(result, "Dịch vụ đã chọn", "bi-cup-straw", item.DichVuDatSans.Select(service =>
-                        ($"{service.TenDichVu} × {service.SoLuong}", $"{(service.SoLuong * service.DonGia):N0} đ" )).ToArray());
+                        ($"{service.TenDichVu} × {service.SoLuong}", $"{MoneyFormat.Vnd(service.SoLuong * service.DonGia)} đ" )).ToArray());
                 }
                 if (item.KhachHang != null) AddRelated(result, "khach-hang", item.MaKhachHang, item.KhachHang.HoTen, item.KhachHang.SoDienThoai ?? item.KhachHang.Email ?? "Thông tin khách hàng", "bi-person-vcard", item.KhachHang.TrangThai ? "Hoạt động" : "Ngừng hoạt động");
                 if (item.SanBong != null) AddRelated(result, "san-bong", item.MaSan, item.SanBong.TenSan, "Sân bóng", "bi-dribbble", item.SanBong.TrangThai);
                 if (item.HoaDon != null)
                 {
-                    AddRelated(result, "hoa-don", item.HoaDon.MaHoaDon, "Hóa đơn #" + item.HoaDon.MaHoaDon, $"{item.HoaDon.TongCong:N0} đ · {(item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")}", "bi-receipt", item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
-                    foreach (var line in item.HoaDon.ChiTietHoaDons) if (line.DichVu != null) AddRelated(result, "dich-vu", line.MaDichVu, line.DichVu.TenDichVu, $"{line.SoLuong} × {line.DonGia:N0} đ", "bi-cup-straw");
+                    AddRelated(result, "hoa-don", item.HoaDon.MaHoaDon, "Hóa đơn #" + item.HoaDon.MaHoaDon, $"{MoneyFormat.Vnd(item.HoaDon.TongCong)} đ · {(item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")}", "bi-receipt", item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
+                    foreach (var line in item.HoaDon.ChiTietHoaDons) if (line.DichVu != null) AddRelated(result, "dich-vu", line.MaDichVu, line.DichVu.TenDichVu, $"{line.SoLuong} × {MoneyFormat.Vnd(line.DonGia)} đ", "bi-cup-straw");
                 }
                 break;
             }
@@ -160,12 +161,12 @@ public partial class AdminController
                 var lines = await _db.ChiTietHoaDons.AsNoTracking().Include(x => x.HoaDon).ThenInclude(x => x!.PhieuDatSan).ThenInclude(x => x!.KhachHang)
                     .Where(x => x.MaDichVu == key).OrderByDescending(x => x.HoaDon!.NgayLap).Take(12).ToListAsync();
                 result = NewDetail(id, key, item.TenDichVu, "Thông tin giá bán, đơn vị và tình trạng tồn kho.", "bi-cup-straw", item.SoLuongTon > 0 ? "Còn hàng" : "Hết hàng");
-                AddHighlight(result, "Đơn giá", item.DonGia.ToString("N0") + " đ", "bi-currency-exchange");
+                AddHighlight(result, "Đơn giá", MoneyFormat.Vnd(item.DonGia) + " đ", "bi-currency-exchange");
                 AddHighlight(result, "Tồn kho", item.SoLuongTon.ToString(), "bi-box-seam", item.SoLuongTon > 0 ? "green" : "red");
-                AddSection(result, "Thông tin dịch vụ", "bi-card-text", ("Tên dịch vụ", item.TenDichVu), ("Đơn giá", item.DonGia.ToString("N0") + " đ"), ("Đơn vị", item.DonViTinh ?? "Chưa thiết lập"), ("Số lượng tồn", item.SoLuongTon.ToString()));
+                AddSection(result, "Thông tin dịch vụ", "bi-card-text", ("Tên dịch vụ", item.TenDichVu), ("Đơn giá", MoneyFormat.Vnd(item.DonGia) + " đ"), ("Đơn vị", item.DonViTinh ?? "Chưa thiết lập"), ("Số lượng tồn", item.SoLuongTon.ToString()));
                 foreach (var line in lines)
                 {
-                    AddRelated(result, "chi-tiet-hoa-don", line.MaChiTiet, $"Dòng hóa đơn #{line.MaChiTiet}", $"SL {line.SoLuong} · {line.ThanhTien:N0} đ", "bi-receipt-cutoff");
+                    AddRelated(result, "chi-tiet-hoa-don", line.MaChiTiet, $"Dòng hóa đơn #{line.MaChiTiet}", $"SL {line.SoLuong} · {MoneyFormat.Vnd(line.ThanhTien)} đ", "bi-receipt-cutoff");
                     if (line.HoaDon != null) AddRelated(result, "hoa-don", line.MaHoaDon, $"Hóa đơn #{line.MaHoaDon}", $"{line.HoaDon.PhieuDatSan?.KhachHang?.HoTen ?? "Khách hàng"} · {line.HoaDon.NgayLap:dd/MM/yyyy}", "bi-receipt", line.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
                 }
                 break;
@@ -176,11 +177,11 @@ public partial class AdminController
                     .Include(x => x.NhanVienLap).Include(x => x.ChiTietHoaDons).ThenInclude(x => x.DichVu).FirstOrDefaultAsync(x => x.MaHoaDon == key);
                 if (item == null) break;
                 result = NewDetail(id, key, "Hóa đơn #" + key, $"Lập ngày {item.NgayLap:dd/MM/yyyy HH:mm}", "bi-receipt", item.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
-                AddHighlight(result, "Tổng thanh toán", item.TongCong.ToString("N0") + " đ", "bi-cash-stack");
-                AddHighlight(result, "Tiền sân", item.TongTienSan.ToString("N0") + " đ", "bi-dribbble", "blue");
-                AddHighlight(result, "Dịch vụ", item.TongTienDichVu.ToString("N0") + " đ", "bi-cup-straw", "purple");
+                AddHighlight(result, "Tổng thanh toán", MoneyFormat.Vnd(item.TongCong) + " đ", "bi-cash-stack");
+                AddHighlight(result, "Tiền sân", MoneyFormat.Vnd(item.TongTienSan) + " đ", "bi-dribbble", "blue");
+                AddHighlight(result, "Dịch vụ", MoneyFormat.Vnd(item.TongTienDichVu) + " đ", "bi-cup-straw", "purple");
                 AddSection(result, "Thông tin hóa đơn", "bi-receipt", ("Mã hóa đơn", "#" + item.MaHoaDon), ("Ngày lập", item.NgayLap.ToString("dd/MM/yyyy HH:mm")), ("Nhân viên lập", item.NhanVienLap?.HoTen ?? "Quản lý"), ("Phương thức thanh toán", item.PhuongThucThanhToan ?? "Chưa thanh toán"), ("Trạng thái", item.TrangThai ? "Đã thanh toán" : "Chưa thanh toán"));
-                AddSection(result, "Tổng hợp chi phí", "bi-calculator", ("Tiền sân", item.TongTienSan.ToString("N0") + " đ"), ("Tiền dịch vụ", item.TongTienDichVu.ToString("N0") + " đ"), ("Tổng cộng", item.TongCong.ToString("N0") + " đ"));
+                AddSection(result, "Tổng hợp chi phí", "bi-calculator", ("Tiền sân", MoneyFormat.Vnd(item.TongTienSan) + " đ"), ("Tiền dịch vụ", MoneyFormat.Vnd(item.TongTienDichVu) + " đ"), ("Tổng cộng", MoneyFormat.Vnd(item.TongCong) + " đ"));
                 if (item.PhieuDatSan != null)
                 {
                     AddRelated(result, "phieu-dat-san", item.MaPhieu, "Phiếu đặt sân #" + item.MaPhieu, $"{item.PhieuDatSan.KhachHang?.HoTen ?? "Khách hàng"} · {item.PhieuDatSan.NgayDat:dd/MM/yyyy}", "bi-calendar-check", item.PhieuDatSan.TrangThai);
@@ -188,7 +189,7 @@ public partial class AdminController
                     if (item.PhieuDatSan.SanBong != null) AddRelated(result, "san-bong", item.PhieuDatSan.MaSan, item.PhieuDatSan.SanBong.TenSan, "Sân đã đặt", "bi-dribbble");
                 }
                 foreach (var line in item.ChiTietHoaDons)
-                    if (line.DichVu != null) AddRelated(result, "chi-tiet-hoa-don", line.MaChiTiet, line.DichVu.TenDichVu, $"{line.SoLuong} × {line.DonGia:N0} đ = {line.ThanhTien:N0} đ", "bi-cup-straw");
+                    if (line.DichVu != null) AddRelated(result, "chi-tiet-hoa-don", line.MaChiTiet, line.DichVu.TenDichVu, $"{line.SoLuong} × {MoneyFormat.Vnd(line.DonGia)} đ = {MoneyFormat.Vnd(line.ThanhTien)} đ", "bi-cup-straw");
                 break;
             }
             case "chi-tiet-hoa-don":
@@ -196,11 +197,11 @@ public partial class AdminController
                 var item = await _db.ChiTietHoaDons.AsNoTracking().Include(x => x.DichVu).Include(x => x.HoaDon).ThenInclude(x => x!.PhieuDatSan).ThenInclude(x => x!.KhachHang).FirstOrDefaultAsync(x => x.MaChiTiet == key);
                 if (item == null) break;
                 result = NewDetail(id, key, item.DichVu?.TenDichVu ?? "Chi tiết hóa đơn", "Một khoản dịch vụ được ghi nhận trong hóa đơn.", "bi-receipt-cutoff", "Đã ghi nhận");
-                AddHighlight(result, "Thành tiền", item.ThanhTien.ToString("N0") + " đ", "bi-cash-stack");
-                AddSection(result, "Chi tiết khoản thu", "bi-cup-straw", ("Dịch vụ", item.DichVu?.TenDichVu ?? "—"), ("Số lượng", item.SoLuong.ToString()), ("Đơn giá", item.DonGia.ToString("N0") + " đ"), ("Thành tiền", item.ThanhTien.ToString("N0") + " đ"));
+                AddHighlight(result, "Thành tiền", MoneyFormat.Vnd(item.ThanhTien) + " đ", "bi-cash-stack");
+                AddSection(result, "Chi tiết khoản thu", "bi-cup-straw", ("Dịch vụ", item.DichVu?.TenDichVu ?? "—"), ("Số lượng", item.SoLuong.ToString()), ("Đơn giá", MoneyFormat.Vnd(item.DonGia) + " đ"), ("Thành tiền", MoneyFormat.Vnd(item.ThanhTien) + " đ"));
                 if (item.HoaDon != null)
                 {
-                    AddRelated(result, "hoa-don", item.MaHoaDon, "Hóa đơn #" + item.MaHoaDon, $"{item.HoaDon.TongCong:N0} đ · {item.HoaDon.NgayLap:dd/MM/yyyy}", "bi-receipt", item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
+                    AddRelated(result, "hoa-don", item.MaHoaDon, "Hóa đơn #" + item.MaHoaDon, $"{MoneyFormat.Vnd(item.HoaDon.TongCong)} đ · {item.HoaDon.NgayLap:dd/MM/yyyy}", "bi-receipt", item.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
                     if (item.HoaDon.PhieuDatSan?.KhachHang != null) AddRelated(result, "khach-hang", item.HoaDon.PhieuDatSan.MaKhachHang, item.HoaDon.PhieuDatSan.KhachHang.HoTen, "Khách hàng đặt sân", "bi-person-vcard");
                 }
                 break;
@@ -215,7 +216,7 @@ public partial class AdminController
                 AddHighlight(result, "Giao dịch gần đây", invoices.Count.ToString(), "bi-receipt");
                 AddHighlight(result, "Nhật ký liên quan", logs.Count.ToString(), "bi-clock-history", "blue");
                 AddSection(result, "Phương thức", "bi-credit-card", ("Tên phương thức", item.TenLoaiTT), ("Mã phương thức", "#" + item.MaLoaiTT));
-                foreach (var invoice in invoices) AddRelated(result, "hoa-don", invoice.MaHoaDon, $"Hóa đơn #{invoice.MaHoaDon}", $"{invoice.PhieuDatSan?.KhachHang?.HoTen ?? "Khách hàng"} · {invoice.TongCong:N0} đ", "bi-receipt", invoice.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
+                foreach (var invoice in invoices) AddRelated(result, "hoa-don", invoice.MaHoaDon, $"Hóa đơn #{invoice.MaHoaDon}", $"{invoice.PhieuDatSan?.KhachHang?.HoTen ?? "Khách hàng"} · {MoneyFormat.Vnd(invoice.TongCong)} đ", "bi-receipt", invoice.TrangThai ? "Đã thanh toán" : "Chưa thanh toán");
                 foreach (var log in logs) AddRelated(result, "lich-su", log.MaLichSu, log.HanhDong, $"{log.NguoiDung?.HoTen ?? "Người dùng"} · {log.ThoiGian:dd/MM/yyyy HH:mm}", "bi-clock-history");
                 break;
             }
@@ -234,7 +235,7 @@ public partial class AdminController
                 if (item.NguoiDung != null && item.MaNguoiDung.HasValue) AddRelated(result, "nguoi-dung", item.MaNguoiDung.Value, "Tài khoản @" + item.NguoiDung.TenDangNhap, item.NguoiDung.VaiTro?.TenVaiTro ?? "Tài khoản nhân viên", "bi-person-badge", item.NguoiDung.TrangThai ? "Hoạt động" : "Đã khóa");
                 foreach (var shift in shiftTypes) AddRelated(result, "ca-lam-viec", shift.MaCa, shift.TenCa, $"{shift.ThoiGianBatDau:hh':'mm} – {shift.ThoiGianKetThuc:hh':'mm} · {shift.ThuTrongTuan ?? "Mỗi ngày"}", "bi-clock");
                 foreach (var shift in shifts) AddRelated(result, "lich-lam", shift.MaLich, shift.NgayLam.ToString("dddd, dd/MM/yyyy"), $"{shift.CaLamViec?.TenCa ?? "Ca làm"} · {(shift.TrangThai ? "Đã xếp" : "Đã hủy")}", "bi-calendar-week", shift.TrangThai ? "Đã xếp" : "Đã hủy");
-                foreach (var invoice in invoices) AddRelated(result, "hoa-don", invoice.MaHoaDon, "Hóa đơn #" + invoice.MaHoaDon, $"{invoice.TongCong:N0} đ · {invoice.NgayLap:dd/MM/yyyy}", "bi-receipt");
+                foreach (var invoice in invoices) AddRelated(result, "hoa-don", invoice.MaHoaDon, "Hóa đơn #" + invoice.MaHoaDon, $"{MoneyFormat.Vnd(invoice.TongCong)} đ · {invoice.NgayLap:dd/MM/yyyy}", "bi-receipt");
                 break;
             }
             case "ca-lam-viec":
@@ -266,12 +267,16 @@ public partial class AdminController
             }
             case "danh-gia":
             {
-                var item = await _db.DanhGias.AsNoTracking().Include(x => x.NguoiDung).Include(x => x.SanBong).Include(x => x.PhieuDatSan).FirstOrDefaultAsync(x => x.MaDanhGia == key);
+                var item = await _db.DanhGias.AsNoTracking().Include(x => x.NguoiDung).Include(x => x.SanBong).Include(x => x.PhieuDatSan)
+                    .Include(x => x.BaoCaos).ThenInclude(x => x.NguoiDung).FirstOrDefaultAsync(x => x.MaDanhGia == key);
                 if (item == null) break;
-                result = NewDetail(id, key, $"Đánh giá {item.SoSao}/5", item.NguoiDung?.HoTen ?? "Khách hàng", "bi-star", "Đã gửi");
+                result = NewDetail(id, key, $"Đánh giá {item.SoSao}/5", item.NguoiDung?.HoTen ?? "Khách hàng", "bi-star", item.TrangThai);
                 AddHighlight(result, "Điểm đánh giá", item.SoSao + " / 5", "bi-star-fill", "amber");
                 AddHighlight(result, "Ngày gửi", item.NgayDanhGia.ToString("dd/MM/yyyy"), "bi-calendar-event", "blue");
-                AddSection(result, "Nội dung đánh giá", "bi-chat-square-text", ("Khách hàng", item.NguoiDung?.HoTen ?? "—"), ("Sân bóng", item.SanBong?.TenSan ?? "—"), ("Số sao", item.SoSao + " / 5"), ("Ngày gửi", item.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")), ("Nhận xét", item.NoiDung ?? "Không có nội dung"));
+                AddSection(result, "Nội dung đánh giá", "bi-chat-square-text", ("Khách hàng", item.NguoiDung?.HoTen ?? "—"), ("Sân bóng", item.SanBong?.TenSan ?? "—"), ("Số sao", item.SoSao + " / 5"), ("Ngày gửi", item.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")), ("Trạng thái", item.TrangThai), ("Lý do ẩn", item.LyDoAn ?? "—"), ("Nhận xét", item.NoiDung ?? "Không có nội dung"));
+                AddSection(result, "Bằng chứng lượt chơi", "bi-calendar-check", ("Mã phiếu", item.MaPhieu?.ToString() ?? "Không gắn phiếu"), ("Trạng thái phiếu", item.PhieuDatSan?.TrangThai ?? "Không có dữ liệu"), ("Ngày chơi", item.PhieuDatSan?.NgayDat.ToString("dd/MM/yyyy") ?? "—"), ("Sân trên phiếu", item.PhieuDatSan?.MaSan == item.MaSan ? "Khớp sân đánh giá" : "Không khớp sân"), ("Số báo cáo", item.BaoCaos.Count.ToString()));
+                foreach (var report in item.BaoCaos.OrderByDescending(x => x.NgayBaoCao))
+                    AddSection(result, "Báo cáo " + report.NgayBaoCao.ToString("dd/MM/yyyy HH:mm"), "bi-flag", ("Người báo cáo", report.NguoiDung?.HoTen ?? "Tài khoản #" + report.MaNguoiDung), ("Lý do", report.LyDo));
                 if (item.NguoiDung != null) AddRelated(result, "nguoi-dung", item.MaNguoiDung, item.NguoiDung.HoTen, "Tài khoản khách hàng", "bi-person-badge");
                 if (item.SanBong != null) AddRelated(result, "san-bong", item.MaSan, item.SanBong.TenSan, "Sân được đánh giá", "bi-dribbble");
                 if (item.MaPhieu.HasValue) AddRelated(result, "phieu-dat-san", item.MaPhieu.Value, "Phiếu đặt sân #" + item.MaPhieu, "Lịch đặt liên quan", "bi-calendar-check");

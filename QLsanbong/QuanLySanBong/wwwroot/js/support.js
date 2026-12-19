@@ -4,8 +4,34 @@
     const openButton = document.getElementById('supportOpen');
     const closeButton = document.getElementById('supportClose');
     const input = document.getElementById('supportInput');
+    const footerPhone = document.querySelector('.site-footer .footer-phone');
 
     if (!widget || !panel || !openButton) return;
+
+    let positionFrame = 0;
+    const avoidFooterPhone = () => {
+        positionFrame = 0;
+        widget.style.removeProperty('--support-widget-bottom');
+        if (!footerPhone || !panel.hidden) return;
+
+        const launcherRect = openButton.getBoundingClientRect();
+        const phoneRect = footerPhone.getBoundingClientRect();
+        const overlapsHorizontally = launcherRect.left < phoneRect.right && launcherRect.right > phoneRect.left;
+        const overlapsVertically = launcherRect.top < phoneRect.bottom && launcherRect.bottom > phoneRect.top;
+        if (!overlapsHorizontally || !overlapsVertically) return;
+
+        const gap = 12;
+        const safeBottom = Math.max(14, window.innerHeight - phoneRect.top + gap);
+        widget.style.setProperty('--support-widget-bottom', `${safeBottom}px`);
+    };
+    const scheduleFooterCheck = () => {
+        if (!positionFrame) positionFrame = window.requestAnimationFrame(avoidFooterPhone);
+    };
+    window.addEventListener('scroll', scheduleFooterCheck, { passive: true });
+    window.addEventListener('resize', scheduleFooterCheck);
+    window.addEventListener('load', scheduleFooterCheck, { once: true });
+    document.fonts?.ready?.then(scheduleFooterCheck);
+    scheduleFooterCheck();
 
     let closeFallback;
 

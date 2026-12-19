@@ -21,13 +21,13 @@
         <section class="court-panel invoice-payment-card">
             <div class="invoice-payment-card-heading"><span class="booking-service-icon"><i class="bi bi-receipt"></i></span><div><h2>Chi tiết hóa đơn</h2><p>Phiếu #@Model.MaPhieu · @Model.NgayDat.ToString("dd/MM/yyyy") · @Model.GioBatDau.ToString(@"hh\:mm")–@Model.GioKetThuc.ToString(@"hh\:mm")</p></div></div>
             <div class="invoice-payment-field"><span>Sân</span><strong>@Model.TenSan</strong></div>
-            <div class="invoice-payment-field"><span>Tiền sân</span><strong>@Model.TongTienSan.ToString("N0") đ</strong></div>
+                <div class="invoice-payment-field"><span>Tiền sân</span><strong>@MoneyFormat.Vnd(Model.TongTienSan) đ</strong></div>
             @foreach (var service in Model.DichVu)
             {
-                <div class="invoice-payment-field"><span>@service.TenDichVu × @service.SoLuong @(service.DonViTinh ?? "")</span><strong>@service.ThanhTien.ToString("N0") đ</strong></div>
+                        <div class="invoice-payment-field"><span>@service.TenDichVu × @service.SoLuong @service.DonViTinh</span><strong>@MoneyFormat.Vnd(service.ThanhTien) đ</strong></div>
             }
-            <div class="invoice-payment-field"><span>Tiền dịch vụ</span><strong>@Model.TongTienDichVu.ToString("N0") đ</strong></div>
-            <div class="invoice-payment-total"><span>Tổng cần thanh toán</span><strong>@Model.TongCong.ToString("N0") đ</strong></div>
+                <div class="invoice-payment-field"><span>Tiền dịch vụ</span><strong>@MoneyFormat.Vnd(Model.TongTienDichVu) đ</strong></div>
+                <div class="invoice-payment-total"><span>Tổng cần thanh toán</span><strong>@MoneyFormat.Vnd(Model.TongCong) đ</strong></div>
             <div class="checkout-notice"><i class="bi bi-info-circle"></i><span>Tiền mặt sẽ chờ nhân viên xác nhận sau khi thu. Chuyển khoản sẽ tự cập nhật khi SePay xác nhận đúng số tiền và nội dung giao dịch.</span></div>
         </section>
 
@@ -54,7 +54,7 @@
                             {
                                 <span>Chủ tài khoản</span><strong>@Model.SePayAccountHolder</strong>
                             }
-                            <span>Số tiền</span><strong>@Model.TongCong.ToString("N0") đ</strong>
+                        <span>Số tiền</span><strong>@MoneyFormat.Vnd(Model.TongCong) đ</strong>
                             <span>Nội dung chuyển khoản (bắt buộc)</span><strong class="sepay-transfer-code">@Model.SePayTransferCode</strong>
                         </div>
                     </div>

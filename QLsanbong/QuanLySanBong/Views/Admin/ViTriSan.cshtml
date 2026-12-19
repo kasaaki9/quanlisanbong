@@ -34,7 +34,18 @@
                     <small class="location-ward-status" aria-live="polite"></small>
                 </label>
                 <label>&#272;&#7883;a ch&#7881; chi ti&#7871;t (kh&#244;ng b&#7855;t bu&#7897;c)<input name="diaChiChiTiet" value="@addressDetail" maxlength="180" placeholder="S&#7889; nh&#224;, t&#234;n &#273;&#432;&#7901;ng (kh&#244;ng b&#7855;t bu&#7897;c)" /></label>
-                <button type="submit">L&#432;u v&#7883; tr&#237;</button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <label>Vĩ độ (Latitude)<input name="viDo" type="number" step="any" min="-90" max="90" value="@(court.ViDo?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 10.7769" /></label>
+                    <label>Kinh độ (Longitude)<input name="kinhDo" type="number" step="any" min="-180" max="180" value="@(court.KinhDo?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 106.7009" /></label>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                    <button type="button" class="js-fill-coords" style="background:var(--admin-surface-2);color:var(--admin-text);border:1px solid var(--admin-line)"><i class="bi bi-crosshair"></i> Lấy tọa độ hiện tại</button>
+                    @if (court.ViDo.HasValue && court.KinhDo.HasValue)
+                    {
+                        <a href="https://www.google.com/maps?q=@court.ViDo.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),@court.KinhDo.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--admin-green);text-decoration:none"><i class="bi bi-map"></i> Xem trên bản đồ</a>
+                    }
+                    <button type="submit">L&#432;u v&#7883; tr&#237;</button>
+                </div>
             </form>
         }
     </div>
@@ -117,6 +128,22 @@
         }
 
         provinceSelect.addEventListener("change", () => loadWards(false));
+        form.querySelector(".js-fill-coords")?.addEventListener("click", () => {
+            if (!navigator.geolocation) {
+                status.textContent = "Trình duyệt không hỗ trợ định vị.";
+                return;
+            }
+            status.textContent = "Đang lấy tọa độ hiện tại...";
+            navigator.geolocation.getCurrentPosition(pos => {
+                const latInput = form.querySelector('[name="viDo"]');
+                const lngInput = form.querySelector('[name="kinhDo"]');
+                if (latInput) latInput.value = pos.coords.latitude.toFixed(6);
+                if (lngInput) lngInput.value = pos.coords.longitude.toFixed(6);
+                status.textContent = "Đã điền tọa độ hiện tại. Nhấn Lưu vị trí để áp dụng.";
+            }, () => {
+                status.textContent = "Không lấy được tọa độ. Hãy cho phép quyền vị trí trên trình duyệt.";
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        });
         form.addEventListener("submit", event => {
             if (!wardSelect.disabled && !wardSelect.value) {
                 event.preventDefault();

@@ -21,7 +21,7 @@
     </header>
 
     <section class="profile-card profile-edit-card">
-        <form asp-controller="Account" asp-action="EditProfile" method="post">
+        <form asp-controller="Account" asp-action="EditProfile" method="post" novalidate>
             @Html.AntiForgeryToken()
             <div asp-validation-summary="All" class="profile-edit-errors"></div>
 
@@ -29,7 +29,7 @@
             <div class="profile-form-grid">
                 <div class="profile-form-field">
                     <label asp-for="HoTen">Họ và tên</label>
-                    <input asp-for="HoTen" autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An" />
+                    <input asp-for="HoTen" autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An" required />
                     <span asp-validation-for="HoTen"></span>
                 </div>
                 <div class="profile-form-field">
@@ -39,12 +39,12 @@
                 </div>
                 <div class="profile-form-field">
                     <label asp-for="Email">Email</label>
-                    <input asp-for="Email" type="email" autocomplete="email" placeholder="ban@example.com" />
+                    <input asp-for="Email" type="email" autocomplete="email" placeholder="ban@example.com" required />
                     <span asp-validation-for="Email"></span>
                 </div>
                 <div class="profile-form-field">
                     <label asp-for="SoDienThoai">Số điện thoại</label>
-                    <input asp-for="SoDienThoai" type="tel" autocomplete="tel" placeholder="10 chữ số, bắt đầu bằng 0" />
+                    <input asp-for="SoDienThoai" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10 chữ số, bắt đầu bằng 0" required />
                     <span asp-validation-for="SoDienThoai"></span>
                 </div>
             </div>

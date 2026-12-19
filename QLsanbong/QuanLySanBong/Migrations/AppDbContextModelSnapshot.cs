@@ -17,7 +17,7 @@ namespace QuanLySanBong.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.33")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -51,6 +51,38 @@ namespace QuanLySanBong.Migrations
                     b.HasIndex("MaSan");
 
                     b.ToTable("BangGias");
+                });
+
+            modelBuilder.Entity("QuanLySanBong.Models.BaoCaoDanhGia", b =>
+                {
+                    b.Property<int>("MaBaoCao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaBaoCao"));
+
+                    b.Property<string>("LyDo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("MaDanhGia")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaNguoiDung")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("NgayBaoCao")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("MaBaoCao");
+
+                    b.HasIndex("MaNguoiDung");
+
+                    b.HasIndex("MaDanhGia", "MaNguoiDung")
+                        .IsUnique();
+
+                    b.ToTable("BaoCaoDanhGias");
                 });
 
             modelBuilder.Entity("QuanLySanBong.Models.CaLamViec", b =>
@@ -224,6 +256,10 @@ namespace QuanLySanBong.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaDanhGia"));
 
+                    b.Property<string>("LyDoAn")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<int>("MaNguoiDung")
                         .HasColumnType("int");
 
@@ -242,6 +278,11 @@ namespace QuanLySanBong.Migrations
 
                     b.Property<int>("SoSao")
                         .HasColumnType("int");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("MaDanhGia");
 
@@ -266,8 +307,11 @@ namespace QuanLySanBong.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("DonViTinh")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("lượt");
 
                     b.Property<int>("SoLuongTon")
                         .HasColumnType("int");
@@ -535,6 +579,10 @@ namespace QuanLySanBong.Migrations
 
                     b.HasKey("MaLoaiSan");
 
+                    b.HasIndex("SoLuongToiDa")
+                        .IsUnique()
+                        .HasFilter("[SoLuongToiDa] IN (5, 7, 11)");
+
                     b.ToTable("LoaiSans");
                 });
 
@@ -706,9 +754,12 @@ namespace QuanLySanBong.Migrations
 
                     b.HasIndex("MaNguoiDungDat");
 
-                    b.HasIndex("MaSan");
+                    b.HasIndex("MaSan", "NgayDat", "GioBatDau", "GioKetThuc");
 
-                    b.ToTable("PhieuDatSans");
+                    b.ToTable("PhieuDatSans", t =>
+                        {
+                            t.HasCheckConstraint("CK_PhieuDatSans_ValidTimeRange", "[GioKetThuc] > [GioBatDau]");
+                        });
                 });
 
             modelBuilder.Entity("QuanLySanBong.Models.PhieuDatSanDichVu", b =>
@@ -851,6 +902,25 @@ namespace QuanLySanBong.Migrations
                         .IsRequired();
 
                     b.Navigation("SanBong");
+                });
+
+            modelBuilder.Entity("QuanLySanBong.Models.BaoCaoDanhGia", b =>
+                {
+                    b.HasOne("QuanLySanBong.Models.DanhGia", "DanhGia")
+                        .WithMany("BaoCaos")
+                        .HasForeignKey("MaDanhGia")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QuanLySanBong.Models.NguoiDung", "NguoiDung")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiDung")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DanhGia");
+
+                    b.Navigation("NguoiDung");
                 });
 
             modelBuilder.Entity("QuanLySanBong.Models.CaLamViec", b =>
@@ -1119,6 +1189,11 @@ namespace QuanLySanBong.Migrations
             modelBuilder.Entity("QuanLySanBong.Models.CaLamViec", b =>
                 {
                     b.Navigation("LichLams");
+                });
+
+            modelBuilder.Entity("QuanLySanBong.Models.DanhGia", b =>
+                {
+                    b.Navigation("BaoCaos");
                 });
 
             modelBuilder.Entity("QuanLySanBong.Models.DichVu", b =>

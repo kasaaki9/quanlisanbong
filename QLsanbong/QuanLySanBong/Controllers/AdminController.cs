@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Data;
 using QuanLySanBong.Models;
 using QuanLySanBong.Services;
+using QuanLySanBong.Utilities;
 using QuanLySanBong.ViewModels;
 
 namespace QuanLySanBong.Controllers;
@@ -17,6 +18,7 @@ namespace QuanLySanBong.Controllers;
 public partial class AdminController : Controller
 {
     private readonly AppDbContext _db;
+    private readonly BookingAvailabilityService _availability;
     private static readonly HttpClient AdministrativeApiClient = new()
     {
         Timeout = TimeSpan.FromSeconds(15)
@@ -36,7 +38,11 @@ public partial class AdminController : Controller
     {
         public string Name { get; set; } = "";
     }
-    public AdminController(AppDbContext db) => _db = db;
+    public AdminController(AppDbContext db, BookingAvailabilityService availability)
+    {
+        _db = db;
+        _availability = availability;
+    }
 
     private IActionResult RejectCustomerManagement()
     {
@@ -51,24 +57,31 @@ public partial class AdminController : Controller
     }
 
     [HttpGet]
-[Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
+    [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
     public async Task<IActionResult> ViTriSan()
     {
         ViewBag.ActiveModule = "vi-tri-san";
         ViewBag.TinhThanhs = TinhThanhVietNam.DanhSach;
         ViewData["Title"] = "Địa chỉ sân";
+        await SetSidebarCounts();
         var courts = await _db.SanBongs.AsNoTracking().Include(s => s.LoaiSan).OrderBy(s => s.TenSan).ToListAsync();
         return View(courts);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-[Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
-    public async Task<IActionResult> CapNhatViTriSan(int maSan, string? tinhThanh, string? xaPhuong, string? diaChiChiTiet)
+    [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
+    public async Task<IActionResult> CapNhatViTriSan(int maSan, string? tinhThanh, string? xaPhuong, string? diaChiChiTiet, double? viDo, double? kinhDo)
     {
         if (string.IsNullOrWhiteSpace(tinhThanh) || !TinhThanhVietNam.DanhSach.Contains(tinhThanh))
         {
             TempData["AdminError"] = "Hãy chọn tỉnh/thành phố hợp lệ.";
+            return RedirectToAction(nameof(ViTriSan));
+        }
+
+        if ((viDo.HasValue || kinhDo.HasValue) && !(viDo is >= -90 and <= 90 && kinhDo is >= -180 and <= 180))
+        {
+            TempData["AdminError"] = "Tọa độ không hợp lệ. Vĩ độ phải trong [-90, 90] và kinh độ trong [-180, 180].";
             return RedirectToAction(nameof(ViTriSan));
         }
 
@@ -97,8 +110,13 @@ public partial class AdminController : Controller
             return RedirectToAction(nameof(ViTriSan));
         }
         court.DiaChi = address;
+        if (viDo.HasValue && kinhDo.HasValue)
+        {
+            court.ViDo = viDo.Value;
+            court.KinhDo = kinhDo.Value;
+        }
         await _db.SaveChangesAsync();
-        TempData["AdminSuccess"] = $"Đã cập nhật vị trí {court.TenSan}.";
+        TempData["AdminSuccess"] = $"Đã cập nhật vị trí và tọa độ cho {court.TenSan}.";
         return RedirectToAction(nameof(ViTriSan));
     }
 
@@ -175,7 +193,7 @@ public partial class AdminController : Controller
         var actorId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : (int?)null;
         var result = await new BookingWorkflowService(_db).ConfirmAsync(id, null, actorId);
         TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Message;
-        return RedirectToAction(nameof(Module), new { id = result.Success ? "hoa-don" : "phieu-dat-san" });
+        return RedirectToAction(nameof(Module), new { id = "phieu-dat-san" });
     }
 
     [HttpPost]
@@ -268,7 +286,7 @@ public partial class AdminController : Controller
         _db.LichSus.Add(ActivityLogService.Create(
             account.MaNguoiDung,
             "Xác nhận thu tiền mặt",
-            $"{account.HoTen} xác nhận đã thu tiền mặt hóa đơn #{invoice.MaHoaDon}, tổng tiền {invoice.TongCong:N0} đ.",
+            $"{account.HoTen} xác nhận đã thu tiền mặt hóa đơn #{invoice.MaHoaDon}, tổng tiền {MoneyFormat.Vnd(invoice.TongCong)} đ.",
             paymentTypeId,
             booking?.MaSan,
             invoice.MaPhieu,
@@ -279,7 +297,7 @@ public partial class AdminController : Controller
                 MaNguoiDung = payerAccountId.Value,
                 NgayGui = DateTime.Now,
                 TrangThai = false,
-                NoiDung = $"Nhân viên đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán tiền mặt thành công ({invoice.TongCong:N0} đ)."
+                NoiDung = $"Nhân viên đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán tiền mặt thành công ({MoneyFormat.Vnd(invoice.TongCong)} đ)."
             });
 
         await _db.SaveChangesAsync();
@@ -296,6 +314,7 @@ public partial class AdminController : Controller
         var sixMonthsAgo = new DateTime(today.Year, today.Month, 1).AddMonths(-5);
         var activeFields = await _db.SanBongs.CountAsync(s => s.TrangThai == "Hoạt động");
         var totalFields = await _db.SanBongs.CountAsync();
+        var totalBookings = await _db.PhieuDatSans.CountAsync();
         var bookingsToday = await _db.PhieuDatSans.CountAsync(p => p.NgayDat >= today && p.NgayDat < tomorrow);
         var pendingBookings = await _db.PhieuDatSans.CountAsync(p => p.TrangThai == "Chờ xác nhận");
         var revenueToday = await _db.HoaDons.Where(h => h.NgayLap >= today && h.NgayLap < tomorrow && h.TrangThai)
@@ -327,15 +346,29 @@ public partial class AdminController : Controller
             };
         }).ToList();
 
+        var todayBookingDurations = await _db.PhieuDatSans.AsNoTracking()
+            .Where(p => p.NgayDat >= today && p.NgayDat < tomorrow && !p.TrangThai.Contains("hủy"))
+            .Select(p => new { p.GioBatDau, p.GioKetThuc })
+            .ToListAsync();
+        var bookedMinutesToday = todayBookingDurations
+            .Where(p => p.GioKetThuc > p.GioBatDau)
+            .Sum(p => (p.GioKetThuc - p.GioBatDau).TotalMinutes);
+        var totalOpenMinutesToday = activeFields * 17.0 * 60.0;
+        var fillRateToday = totalOpenMinutesToday <= 0
+            ? 0
+            : Math.Min(100, (int)Math.Round(bookedMinutesToday * 100.0 / totalOpenMinutesToday));
+        var customerListForCount = await GetFilteredCustomersAsync();
+
         var model = new AdminDashboardViewModel
         {
             RevenueToday = revenueToday,
             BookingsToday = bookingsToday,
+            BookingCount = totalBookings,
             ActiveFields = activeFields,
             TotalFields = totalFields,
             PendingBookings = pendingBookings,
-            FillRate = activeFields == 0 ? 0 : Math.Min(100, (int)Math.Round((double)bookingsToday * 100 / activeFields)),
-            CustomerCount = await _db.KhachHangs.CountAsync(),
+            FillRate = fillRateToday,
+            CustomerCount = customerListForCount.Count,
             EmployeeCount = await _db.NhanViens.CountAsync(),
             ServiceCount = await _db.DichVus.CountAsync(),
             InvoiceCount = await _db.HoaDons.CountAsync(),
@@ -392,18 +425,18 @@ public partial class AdminController : Controller
         AdminModuleViewModel? model = id?.ToLowerInvariant() switch
         {
             "loai-san" => Create(await _db.LoaiSans.AsNoTracking().ToListAsync(), "loai-san", "Loại sân", "Danh mục loại sân và số lượng cầu thủ tối đa.", x => x.MaLoaiSan.ToString(), ("Tên loại sân", x => x.TenLoaiSan), ("Số người tối đa", x => x.SoLuongToiDa.ToString())),
-            "san-bong" => Create(await _db.SanBongs.AsNoTracking().Include(x => x.LoaiSan).ToListAsync(), "san-bong", "Sân bóng", "Danh sách sân và tình trạng hoạt động.", x => x.MaSan.ToString(), ("Tên sân", x => x.TenSan), ("Loại sân", x => x.LoaiSan?.TenLoaiSan ?? "—"), ("Trạng thái", x => x.TrangThai), ("Mô tả", x => x.MoTa ?? "—")),
-            "bang-gia" => Create(await _db.BangGias.AsNoTracking().Include(x => x.SanBong).ToListAsync(), "bang-gia", "Bảng giá", "Khung giờ và giá thuê được thiết lập cho từng sân.", x => x.MaGia.ToString(), ("Sân", x => x.SanBong?.TenSan ?? "—"), ("Khung giờ", x => $"{x.GioBatDau:hh\\:mm} – {x.GioKetThuc:hh\\:mm}"), ("Giá", x => x.GiaTien.ToString("N0") + " đ"), ("Loại ngày", x => x.LoaiNgay ?? "Tất cả ngày")),
-            "khach-hang" => Create(await _db.KhachHangs.AsNoTracking().ToListAsync(), "khach-hang", "Khách hàng", "Hồ sơ và thông tin liên hệ khách hàng.", x => x.MaKhachHang.ToString(), ("Họ tên", x => x.HoTen), ("Điện thoại", x => x.SoDienThoai ?? "—"), ("Email", x => x.Email ?? "—"), ("Địa chỉ", x => x.DiaChi ?? "—"), ("Lý do khóa", x => x.LyDoKhoa ?? "—"), ("Trạng thái", x => x.TrangThai ? "Hoạt động" : "Ngừng hoạt động")),
-            "phieu-dat-san" => Create(await _db.PhieuDatSans.AsNoTracking().Include(x => x.KhachHang).Include(x => x.SanBong).Include(x => x.HoaDon).OrderByDescending(x => x.NgayTao).ToListAsync(), "phieu-dat-san", "Phiếu đặt sân", "Theo dõi lịch đặt, khách hàng và trạng thái xác nhận.", x => x.MaPhieu.ToString(), ("Khách hàng", x => x.KhachHang?.HoTen ?? "—"), ("Sân", x => x.SanBong?.TenSan ?? "—"), ("Ngày", x => x.NgayDat.ToString("dd/MM/yyyy")), ("Giờ", x => $"{x.GioBatDau:hh\\:mm} – {x.GioKetThuc:hh\\:mm}"), ("Tổng tiền sân", x => x.TongTienSan.ToString("N0") + " đ"), ("Hóa đơn", x => x.HoaDon == null ? "Chưa lập" : x.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán"), ("Trạng thái", x => x.TrangThai)),
-            "dich-vu" => Create(await _db.DichVus.AsNoTracking().ToListAsync(), "dich-vu", "Dịch vụ", "Nước uống, thuê dụng cụ và các dịch vụ đi kèm.", x => x.MaDichVu.ToString(), ("Tên dịch vụ", x => x.TenDichVu), ("Đơn giá", x => x.DonGia.ToString("N0") + " đ"), ("Đơn vị", x => x.DonViTinh ?? "—"), ("Tồn kho", x => x.SoLuongTon.ToString())),
-            "hoa-don" => Create(await _db.HoaDons.AsNoTracking().Include(x => x.PhieuDatSan).Include(x => x.NhanVienLap).OrderByDescending(x => x.NgayLap).ToListAsync(), "hoa-don", "Hóa đơn", "Tổng hợp các hóa đơn và tình trạng thanh toán.", x => x.MaHoaDon.ToString(), ("Ngày lập", x => x.NgayLap.ToString("dd/MM/yyyy HH:mm")), ("Mã phiếu", x => x.MaPhieu.ToString()), ("Nhân viên lập", x => x.NhanVienLap?.HoTen ?? "Quản lý"), ("Tổng cộng", x => x.TongCong.ToString("N0") + " đ"), ("Thanh toán", x => x.PhuongThucThanhToan ?? "—"), ("Mã giao dịch ngân hàng", x => x.SePayReference ?? x.PayOSReference ?? "—"), ("Trạng thái phiếu", x => x.PhieuDatSan?.TrangThai ?? "—"), ("Trạng thái", x => x.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")),
-            "chi-tiet-hoa-don" => Create(await _db.ChiTietHoaDons.AsNoTracking().Include(x => x.HoaDon).Include(x => x.DichVu).ToListAsync(), "chi-tiet-hoa-don", "Chi tiết hóa đơn", "Các khoản dịch vụ và chi phí trong từng hóa đơn.", x => x.MaChiTiet.ToString(), ("Hóa đơn", x => x.MaHoaDon.ToString()), ("Dịch vụ", x => x.DichVu?.TenDichVu ?? "—"), ("Số lượng", x => x.SoLuong.ToString()), ("Đơn giá", x => x.DonGia.ToString("N0") + " đ"), ("Thành tiền", x => x.ThanhTien.ToString("N0") + " đ")),
+            "san-bong" => Create(await _db.SanBongs.AsNoTracking().Include(x => x.LoaiSan).ToListAsync(), "san-bong", "Sân bóng", "Danh sách sân, sức chứa, địa chỉ và tình trạng hoạt động.", x => x.MaSan.ToString(), ("Tên sân", x => x.TenSan), ("Loại sân", x => x.LoaiSan?.TenLoaiSan ?? "—"), ("Sức chứa", x => x.LoaiSan == null ? "Chưa gán loại" : x.LoaiSan.SoLuongToiDa + " người"), ("Địa chỉ", x => string.IsNullOrWhiteSpace(x.DiaChi) ? "Chưa cập nhật" : x.DiaChi), ("Mô tả", x => x.MoTa ?? "—"), ("Trạng thái", x => x.TrangThai)),
+            "bang-gia" => Create(await _db.BangGias.AsNoTracking().Include(x => x.SanBong).ToListAsync(), "bang-gia", "Bảng giá", "Khung giờ và giá thuê được thiết lập cho từng sân.", x => x.MaGia.ToString(), ("Sân", x => x.SanBong?.TenSan ?? "—"), ("Khung giờ", x => $"{x.GioBatDau:hh\\:mm} – {x.GioKetThuc:hh\\:mm}"), ("Giá", x => MoneyFormat.Vnd(x.GiaTien) + " đ"), ("Loại ngày", x => x.LoaiNgay ?? "Tất cả ngày")),
+            "khach-hang" => Create(await GetFilteredCustomersAsync(), "khach-hang", "Khách hàng", "Hồ sơ và thông tin liên hệ khách hàng.", x => x.MaKhachHang.ToString(), ("Họ tên", x => x.HoTen), ("Điện thoại", x => x.SoDienThoai ?? "—"), ("Email", x => x.Email ?? "—"), ("Địa chỉ", x => x.DiaChi ?? "—"), ("Lý do khóa", x => x.LyDoKhoa ?? "—"), ("Trạng thái", x => x.TrangThai ? "Hoạt động" : "Ngừng hoạt động")),
+            "phieu-dat-san" => Create(await _db.PhieuDatSans.AsNoTracking().Include(x => x.KhachHang).Include(x => x.SanBong).Include(x => x.HoaDon).OrderByDescending(x => x.NgayTao).ToListAsync(), "phieu-dat-san", "Phiếu đặt sân", "Theo dõi lịch đặt, khách hàng và trạng thái xác nhận.", x => x.MaPhieu.ToString(), ("Khách hàng", x => x.KhachHang?.HoTen ?? "—"), ("Sân", x => x.SanBong?.TenSan ?? "—"), ("Ngày", x => x.NgayDat.ToString("dd/MM/yyyy")), ("Giờ", x => $"{x.GioBatDau:hh\\:mm} – {x.GioKetThuc:hh\\:mm}"), ("Tổng tiền sân", x => MoneyFormat.Vnd(x.TongTienSan) + " đ"), ("Hóa đơn", x => x.HoaDon == null ? "Chưa lập" : x.HoaDon.TrangThai ? "Đã thanh toán" : "Chưa thanh toán"), ("Trạng thái", x => x.TrangThai)),
+            "dich-vu" => Create(await _db.DichVus.AsNoTracking().ToListAsync(), "dich-vu", "Dịch vụ", "Nước uống, thuê dụng cụ và các dịch vụ đi kèm.", x => x.MaDichVu.ToString(), ("Tên dịch vụ", x => x.TenDichVu), ("Đơn giá", x => MoneyFormat.Vnd(x.DonGia) + " đ"), ("Đơn vị", x => x.DonViTinh), ("Tồn kho", x => x.SoLuongTon.ToString())),
+            "hoa-don" => Create(await _db.HoaDons.AsNoTracking().Include(x => x.PhieuDatSan).Include(x => x.NhanVienLap).OrderByDescending(x => x.NgayLap).ToListAsync(), "hoa-don", "Hóa đơn", "Tổng hợp các hóa đơn và tình trạng thanh toán.", x => x.MaHoaDon.ToString(), ("Ngày lập", x => x.NgayLap.ToString("dd/MM/yyyy HH:mm")), ("Mã phiếu", x => x.MaPhieu.ToString()), ("Nhân viên lập", x => x.NhanVienLap?.HoTen ?? "Quản lý"), ("Tổng cộng", x => MoneyFormat.Vnd(x.TongCong) + " đ"), ("Thanh toán", x => x.PhuongThucThanhToan ?? "—"), ("Mã giao dịch ngân hàng", x => x.SePayReference ?? x.PayOSReference ?? "—"), ("Trạng thái phiếu", x => x.PhieuDatSan?.TrangThai ?? "—"), ("Trạng thái", x => x.TrangThai ? "Đã thanh toán" : "Chưa thanh toán")),
+            "chi-tiet-hoa-don" => Create(await _db.ChiTietHoaDons.AsNoTracking().Include(x => x.HoaDon).Include(x => x.DichVu).ToListAsync(), "chi-tiet-hoa-don", "Chi tiết hóa đơn", "Các khoản dịch vụ và chi phí trong từng hóa đơn.", x => x.MaChiTiet.ToString(), ("Hóa đơn", x => x.MaHoaDon.ToString()), ("Dịch vụ", x => x.DichVu?.TenDichVu ?? "—"), ("Số lượng", x => x.SoLuong.ToString()), ("Đơn giá", x => MoneyFormat.Vnd(x.DonGia) + " đ"), ("Thành tiền", x => MoneyFormat.Vnd(x.ThanhTien) + " đ")),
             "loai-thanh-toan" => Create(await _db.LoaiThanhToans.AsNoTracking().ToListAsync(), "loai-thanh-toan", "Loại thanh toán", "Các phương thức thanh toán được hỗ trợ.", x => x.MaLoaiTT.ToString(), ("Tên phương thức", x => x.TenLoaiTT)),
             "nhan-vien" => Create(await _db.NhanViens.AsNoTracking().Include(x => x.NguoiDung).ToListAsync(), "nhan-vien", "Nhân viên", "Thông tin nhân sự, tài khoản đăng nhập và trạng thái làm việc.", x => x.MaNhanVien.ToString(), ("Họ tên", x => x.HoTen), ("Tài khoản", x => x.NguoiDung?.TenDangNhap ?? "Chưa liên kết"), ("Chức vụ", x => x.ChucVu ?? "—"), ("Điện thoại", x => x.SoDienThoai ?? "—"), ("Email", x => x.Email ?? "—"), ("Lý do khóa", x => x.LyDoKhoa ?? "—"), ("Trạng thái", x => x.TrangThai ? "Đang làm" : "Ngừng làm")),
             "ca-lam-viec" => Create(await _db.CaLamViecs.AsNoTracking().Include(x => x.NhanVien).ToListAsync(), "ca-lam-viec", "Ca làm việc", "Các ca trực và nhân viên phụ trách.", x => x.MaCa.ToString(), ("Tên ca", x => x.TenCa), ("Nhân viên", x => x.NhanVien?.HoTen ?? "—"), ("Khung giờ", x => $"{x.ThoiGianBatDau:hh\\:mm} – {x.ThoiGianKetThuc:hh\\:mm}"), ("Thứ", x => x.ThuTrongTuan ?? "Mỗi ngày")),
             "lich-lam" => Create(await scheduleQuery.OrderByDescending(x => x.NgayLam).ToListAsync(), "lich-lam", "Lịch làm", "Lịch phân công nhân viên theo ngày và ca.", x => x.MaLich.ToString(), ("Nhân viên", x => x.NhanVien?.HoTen ?? "—"), ("Ca", x => x.CaLamViec?.TenCa ?? "—"), ("Ngày làm", x => x.NgayLam.ToString("dd/MM/yyyy")), ("Trạng thái", x => x.TrangThai ? "Đã xếp lịch" : "Đã hủy")),
-            "danh-gia" => Create(await _db.DanhGias.AsNoTracking().Include(x => x.NguoiDung).Include(x => x.PhieuDatSan).OrderByDescending(x => x.NgayDanhGia).ToListAsync(), "danh-gia", "Đánh giá", "Phản hồi và đánh giá của khách hàng.", x => x.MaDanhGia.ToString(), ("Khách hàng", x => x.NguoiDung?.HoTen ?? "—"), ("Số sao", x => x.SoSao + " / 5"), ("Nội dung", x => x.NoiDung ?? "—"), ("Ngày gửi", x => x.NgayDanhGia.ToString("dd/MM/yyyy")), ("Mã phiếu", x => x.MaPhieu?.ToString() ?? "—")),
+            "danh-gia" => Create(await _db.DanhGias.AsNoTracking().Include(x => x.NguoiDung).Include(x => x.PhieuDatSan).Include(x => x.BaoCaos).OrderByDescending(x => x.NgayDanhGia).ToListAsync(), "danh-gia", "Đánh giá", "Kiểm duyệt đánh giá đã xác minh lượt chơi và xem nội dung bị báo cáo.", x => x.MaDanhGia.ToString(), ("Khách hàng", x => x.NguoiDung?.HoTen ?? "—"), ("Số sao", x => x.SoSao + " / 5"), ("Nội dung", x => x.NoiDung ?? "—"), ("Ngày gửi", x => x.NgayDanhGia.ToString("dd/MM/yyyy")), ("Mã phiếu", x => x.MaPhieu?.ToString() ?? "—"), ("Số báo cáo", x => x.BaoCaos.Count.ToString()), ("Trạng thái", x => x.TrangThai)),
             "thong-bao" => Create(await notificationQuery.OrderByDescending(x => x.NgayGui).ToListAsync(), "thong-bao", "Thông báo", "Thông báo hệ thống và ưu đãi đã gửi cho người dùng.", x => x.MaThongBao.ToString(), ("Người nhận", x => x.NguoiDung?.HoTen ?? "—"), ("Nội dung", x => x.NoiDung), ("Ngày gửi", x => x.NgayGui.ToString("dd/MM/yyyy HH:mm")), ("Trạng thái", x => x.TrangThai ? "Đã đọc" : "Chưa đọc")),
             "ho-tro" => Create(await _db.HoTros.AsNoTracking().Include(x => x.NguoiDung).OrderByDescending(x => x.NgayTao).ToListAsync(), "ho-tro", "Yêu cầu hỗ trợ", "Tiếp nhận và theo dõi các yêu cầu của khách hàng.", x => x.MaHoTro.ToString(), ("Tiêu đề", x => x.TieuDe), ("Khách hàng", x => x.NguoiDung?.HoTen ?? "—"), ("Nội dung", x => x.NoiDung ?? "—"), ("Ngày tạo", x => x.NgayTao.ToString("dd/MM/yyyy HH:mm")), ("Trạng thái", x => x.TrangThai)),
             "nguoi-dung" => Create(await _db.NguoiDungs.AsNoTracking().Include(x => x.VaiTro).ToListAsync(), "nguoi-dung", "Người dùng", "Tài khoản và vai trò truy cập hệ thống.", x => x.MaNguoiDung.ToString(), ("Tên đăng nhập", x => x.TenDangNhap), ("Họ tên", x => x.HoTen), ("Vai trò", x => x.VaiTro?.TenVaiTro ?? "—"), ("Email", x => x.Email ?? "—"), ("Lý do khóa", x => x.LyDoKhoa ?? "—"), ("Trạng thái", x => x.TrangThai ? "Hoạt động" : "Đã khóa")),
@@ -435,7 +468,8 @@ public partial class AdminController : Controller
         ViewBag.FieldTypeCount = await _db.LoaiSans.CountAsync();
         ViewBag.FieldCount = await _db.SanBongs.CountAsync();
         ViewBag.PriceCount = await _db.BangGias.CountAsync();
-        ViewBag.CustomerCount = await _db.KhachHangs.CountAsync();
+        ViewBag.CustomerCount = (await GetFilteredCustomersAsync()).Count;
+        ViewBag.BookingCount = await _db.PhieuDatSans.CountAsync();
         ViewBag.PendingCount = await _db.PhieuDatSans.CountAsync(x => x.TrangThai == "Chờ xác nhận");
         ViewBag.ServiceCount = await _db.DichVus.CountAsync();
         ViewBag.InvoiceCount = await _db.HoaDons.CountAsync();
@@ -456,6 +490,7 @@ public partial class AdminController : Controller
         ViewBag.FieldCount = model.TotalFields;
         ViewBag.PriceCount = model.PriceCount;
         ViewBag.CustomerCount = model.CustomerCount;
+        ViewBag.BookingCount = model.BookingCount;
         ViewBag.PendingCount = model.PendingBookings;
         ViewBag.ServiceCount = model.ServiceCount;
         ViewBag.InvoiceCount = model.InvoiceCount;
@@ -467,6 +502,31 @@ public partial class AdminController : Controller
         ViewBag.SupportCount = model.SupportCount;
         ViewBag.UserCount = model.UserCount;
         ViewBag.LogCount = model.LogCount;
+    }
+
+    private async Task<List<KhachHang>> GetFilteredCustomersAsync()
+    {
+        var nonCustomerRoles = new[] { "Admin", "Super Admin", "Quản trị viên", "Quản lý sân", "Nhân viên", "Nhân viên thu ngân" };
+        var staffAccounts = await _db.NguoiDungs.AsNoTracking()
+            .Include(u => u.VaiTro)
+            .Where(u => u.VaiTro != null && nonCustomerRoles.Contains(u.VaiTro.TenVaiTro))
+            .Select(u => new { u.Email, u.SoDienThoai, u.HoTen })
+            .ToListAsync();
+        var staffEmails = staffAccounts
+            .Where(u => !string.IsNullOrWhiteSpace(u.Email))
+            .Select(u => u.Email!.Trim().ToLowerInvariant())
+            .ToHashSet();
+        var staffPhones = staffAccounts
+            .Where(u => !string.IsNullOrWhiteSpace(u.SoDienThoai))
+            .Select(u => u.SoDienThoai!.Trim())
+            .ToHashSet();
+
+        var allCustomers = await _db.KhachHangs.AsNoTracking().ToListAsync();
+        return allCustomers.Where(c =>
+            !(c.Email != null && staffEmails.Contains(c.Email.Trim().ToLowerInvariant())) &&
+            !(c.SoDienThoai != null && staffPhones.Contains(c.SoDienThoai.Trim())) &&
+            !string.Equals(c.HoTen?.Trim(), "Quản trị viên", StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
     private static AdminModuleViewModel Create<T>(IReadOnlyCollection<T> data, string id, string title, string description, Func<T, string> key, params (string Header, Func<T, string> Value)[] columns)

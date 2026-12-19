@@ -1,4 +1,8 @@
 using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.RateLimiting;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,15 +14,26 @@ using QuanLySanBong.ViewModels;
 namespace QuanLySanBong.Controllers;
 
 [Authorize(Roles = "Admin,Super Admin,Quản trị viên,Quản lý sân")]
-public sealed class AdminAIController(AppDbContext db, BookingAutomationMonitor monitor) : Controller
+public sealed class AdminAIController(
+    AppDbContext db,
+    BookingAutomationMonitor monitor,
+    AdminAiAnalyticsService analytics,
+    IHttpClientFactory clients,
+    IConfiguration configuration,
+    ILogger<AdminAIController> logger) : Controller
 {
     private static readonly CultureInfo VietnameseCulture = CultureInfo.GetCultureInfo("vi-VN");
     private readonly AppDbContext _db = db;
+    private readonly AdminAiAnalyticsService _analytics = analytics;
+    private readonly IHttpClientFactory _clients = clients;
+    private readonly IConfiguration _configuration = configuration;
+    private readonly ILogger<AdminAIController> _logger = logger;
 
     [HttpGet]
     public async Task<IActionResult> Index(DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken)
     {
         ViewBag.ActiveModule = "ai";
+        await SetSidebarCountsAsync(cancellationToken);
         var today = DateTime.Today;
         var model = new AdminAiViewModel
         {
@@ -26,33 +41,124 @@ public sealed class AdminAIController(AppDbContext db, BookingAutomationMonitor 
             ToDate = toDate?.Date ?? today
         };
 
-        if (!TryGetRange(model, out var start, out var end, out _))
+        if (!TryGetRange(model, out _, out _, out _))
         {
             model.FromDate = new DateTime(today.Year, today.Month, 1);
             model.ToDate = today;
-            TryGetRange(model, out start, out end, out _);
         }
 
-        var endExclusive = end.AddDays(1);
-        var bookings = _db.PhieuDatSans.AsNoTracking()
-            .Where(booking => booking.NgayDat >= start && booking.NgayDat < endExclusive);
-        var invoices = _db.HoaDons.AsNoTracking()
-            .Where(invoice => invoice.NgayLap >= start && invoice.NgayLap < endExclusive);
-
-        model.PendingBookings = await _db.PhieuDatSans.AsNoTracking()
-            .CountAsync(booking => booking.TrangThai == "Chờ xác nhận", cancellationToken);
-        model.BookingsInRange = await bookings.CountAsync(cancellationToken);
-        model.ConfirmedBookings = await bookings.CountAsync(booking =>
-            booking.TrangThai == "Đã xác nhận" || booking.TrangThai == "Đã hoàn thành", cancellationToken);
-        model.CancelledBookings = await bookings.CountAsync(booking => booking.TrangThai == "Đã hủy", cancellationToken);
-        model.InvoiceCount = await invoices.CountAsync(cancellationToken);
-        model.PaidRevenue = await invoices.Where(invoice => invoice.TrangThai)
-            .SumAsync(invoice => (decimal?)invoice.TongCong, cancellationToken) ?? 0;
-        model.UnpaidAmount = await invoices.Where(invoice => !invoice.TrangThai)
-            .SumAsync(invoice => (decimal?)invoice.TongCong, cancellationToken) ?? 0;
+        await _analytics.PopulateAsync(model, cancellationToken);
         model.Automation = monitor.GetSnapshot();
 
         return View(model);
+    }
+
+    private async Task SetSidebarCountsAsync(CancellationToken cancellationToken)
+    {
+        ViewBag.FieldTypeCount = await _db.LoaiSans.CountAsync(cancellationToken);
+        ViewBag.FieldCount = await _db.SanBongs.CountAsync(cancellationToken);
+        ViewBag.PriceCount = await _db.BangGias.CountAsync(cancellationToken);
+        ViewBag.CustomerCount = await _db.KhachHangs.CountAsync(cancellationToken);
+        ViewBag.BookingCount = await _db.PhieuDatSans.CountAsync(cancellationToken);
+        ViewBag.PendingCount = await _db.PhieuDatSans.CountAsync(x => x.TrangThai == "Chờ xác nhận", cancellationToken);
+        ViewBag.ServiceCount = await _db.DichVus.CountAsync(cancellationToken);
+        ViewBag.InvoiceCount = await _db.HoaDons.CountAsync(cancellationToken);
+        ViewBag.PaymentTypeCount = await _db.LoaiThanhToans.CountAsync(cancellationToken);
+        ViewBag.EmployeeCount = await _db.NhanViens.CountAsync(cancellationToken);
+        ViewBag.ScheduleCount = await _db.LichLams.CountAsync(cancellationToken);
+        ViewBag.ReviewCount = await _db.DanhGias.CountAsync(cancellationToken);
+        ViewBag.NotificationCount = await _db.ThongBaos.CountAsync(cancellationToken);
+        ViewBag.SupportCount = await _db.HoTros.CountAsync(cancellationToken);
+        ViewBag.UserCount = await _db.NguoiDungs.CountAsync(cancellationToken);
+        ViewBag.LogCount = await _db.LichSus.CountAsync(cancellationToken);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("admin-ai-copilot")]
+    public async Task<IActionResult> AskCopilot([FromBody] AdminAiCopilotRequest? request, CancellationToken cancellationToken)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.Question) || request.Question.Length > 500)
+            return BadRequest(new { reply = "Nhập câu hỏi ngắn, tối đa 500 ký tự nhé." });
+
+        var today = DateTime.Today;
+        var model = new AdminAiViewModel
+        {
+            FromDate = request.FromDate?.Date ?? new DateTime(today.Year, today.Month, 1),
+            ToDate = request.ToDate?.Date ?? today
+        };
+        if (!TryGetRange(model, out var from, out var to, out var error))
+            return BadRequest(new { reply = error });
+
+        model.FromDate = from;
+        model.ToDate = to;
+        await _analytics.PopulateAsync(model, cancellationToken);
+        var context = AdminAiAnalyticsService.BuildCopilotContext(model);
+        var modelName = _configuration["Ollama:Model"] ?? "gemma3:4b";
+        var fallback = "Ollama hiện chưa kết nối được. Đây là số liệu đã truy vấn trực tiếp:\n" + context;
+
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(35));
+            var payload = JsonSerializer.Serialize(new
+            {
+                model = modelName,
+                stream = false,
+                think = false,
+                options = new { temperature = 0.2, num_predict = 220 },
+                messages = new object[]
+                {
+                    new
+                    {
+                        role = "system",
+                        content = "Bạn là trợ lý phân tích số liệu nội bộ của Sân Phủi 90. " +
+                                  "Chỉ trả lời bằng tiếng Việt có dấu, ngắn gọn và bám sát dữ liệu được cung cấp. " +
+                                  "Nếu dữ liệu không đủ để kết luận thì nói rõ. Không bịa số, không tạo hoặc chạy SQL, " +
+                                  "không yêu cầu cung cấp mật khẩu hay thông tin thanh toán. Dữ liệu tổng hợp:\n" + context
+                    },
+                    new { role = "user", content = request.Question.Trim() }
+                }
+            });
+            using var response = await _clients.CreateClient("Ollama").PostAsync(
+                "api/chat", new StringContent(payload, Encoding.UTF8, "application/json"), timeout.Token);
+            if (response.IsSuccessStatusCode)
+            {
+                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+                var reply = json.RootElement.TryGetProperty("message", out var message) &&
+                            message.TryGetProperty("content", out var content)
+                    ? content.GetString()?.Trim()
+                    : null;
+                if (!string.IsNullOrWhiteSpace(reply))
+                {
+                    reply = Regex.Replace(reply,
+                        @"(giảm(?:\s+khoảng)?\s*)[-−]\s*(\d+(?:[.,]\d+)?)\s*%",
+                        "$1$2%", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                    reply = Regex.Replace(reply,
+                        @"(tăng(?:\s+khoảng)?\s*)\+\s*(\d+(?:[.,]\d+)?)\s*%",
+                        "$1$2%", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                    return Ok(new { reply, mode = "ollama", model = modelName });
+                }
+            }
+            else
+            {
+                _logger.LogWarning("Admin Ollama copilot returned HTTP {StatusCode}.", (int)response.StatusCode);
+            }
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning(exception, "Admin Ollama copilot could not connect.");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Admin Ollama copilot request timed out.");
+        }
+        catch (JsonException exception)
+        {
+            _logger.LogWarning(exception, "Admin Ollama copilot response was invalid JSON.");
+        }
+
+        return Ok(new { reply = fallback, mode = "metrics", model = modelName });
     }
     [HttpGet]
     public async Task<IActionResult> ExportInvoices(DateTime from, DateTime to, CancellationToken cancellationToken)

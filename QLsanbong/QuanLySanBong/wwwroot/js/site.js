@@ -55,7 +55,9 @@
     const supportForm = document.getElementById('supportForm');
     const supportInput = document.getElementById('supportInput');
     const supportMessages = document.getElementById('supportMessages');
+    const supportSuggestionButtons = [...document.querySelectorAll('.support-suggestions button')];
     const supportHistory = [];
+    let isAskingSupport = false;
 
     function addSupportMessage(text, role) {
         const message = document.createElement('div');
@@ -67,32 +69,48 @@
     }
 
     async function askSupport(question) {
-        if (!question?.trim() || !supportMessages) return;
+        if (isAskingSupport || !question?.trim() || !supportMessages) return;
+        isAskingSupport = true;
         addSupportMessage(question.trim(), 'user');
         supportHistory.push({ role: 'user', content: question.trim() });
         const typing = addSupportMessage('Đang tìm câu trả lời…', 'assistant');
         const sendButton = supportForm?.querySelector('button[type="submit"]');
         if (sendButton) sendButton.disabled = true;
+        supportSuggestionButtons.forEach(btn => { btn.disabled = true; });
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 14000);
         try {
             const response = await fetch('/Support/Ask', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: question.trim(), history: supportHistory.slice(0, -1).slice(-8) })
+                body: JSON.stringify({ message: question.trim(), history: supportHistory.slice(0, -1).slice(-8) }),
+                signal: controller.signal
             });
-            const data = await response.json();
+            let data = {};
+            try {
+                data = await response.json();
+            } catch {
+                data = {};
+            }
             typing.remove();
-            let reply = response.status === 429 ? 'Bạn gửi hơi nhanh rồi. Chờ một chút rồi thử lại nhé.' : (data.reply || 'Mình chưa trả lời được câu này. Bạn gọi 0909 123 456 để gặp nhân viên nhé.');
-            if (data.mode === 'faq-ollama-unavailable') reply += '\n\n⚠️ Ollama trên ổ D đang khởi động. Đợi một chút rồi gửi lại câu hỏi nhé.';
-            else if (data.mode === 'faq-model-missing') reply += '\n\n⚠️ Chưa tìm thấy model AI trong thư mục Ollama trên ổ D. Ứng dụng đang kiểm tra lại cấu hình.';
-            else if (data.mode === 'faq-ollama-timeout') reply += '\n\n⚠️ Ollama phản hồi quá lâu. Chờ model tải xong rồi thử lại nhé.';
-            else if (data.mode === 'faq-ollama-error') reply += '\n\n⚠️ Ollama gặp lỗi. Kiểm tra ứng dụng Ollama và thử lại.';
+            const reply = response.status === 429
+                ? 'Bạn gửi hơi nhanh rồi. Chờ một chút rồi thử lại nhé.'
+                : (data.reply || 'Mình chưa trả lời được câu này. Bạn gọi 0909 123 456 để gặp nhân viên nhé.');
             addSupportMessage(reply, 'assistant');
             supportHistory.push({ role: 'assistant', content: reply });
-        } catch {
+        } catch (error) {
             typing.remove();
-            addSupportMessage('Kết nối đang gián đoạn. Bạn thử lại hoặc gọi 0909 123 456 nhé.', 'assistant');
+            const isTimeout = error?.name === 'AbortError';
+            addSupportMessage(
+                isTimeout
+                    ? 'Hệ thống trợ lý đang phản hồi chậm. Bạn thử lại sau ít phút hoặc gọi hotline 0909 123 456 để được hỗ trợ ngay nhé.'
+                    : 'Kết nối đang gián đoạn. Bạn thử lại hoặc gọi 0909 123 456 nhé.',
+                'assistant');
         } finally {
+            window.clearTimeout(timeoutId);
+            isAskingSupport = false;
             if (sendButton) sendButton.disabled = false;
+            supportSuggestionButtons.forEach(btn => { btn.disabled = false; });
             supportInput?.focus();
         }
     }
@@ -103,5 +121,5 @@
         if (supportInput) supportInput.value = '';
         void askSupport(question);
     });
-    document.querySelectorAll('.support-suggestions button').forEach(button => button.addEventListener('click', () => void askSupport(button.textContent || '')));
+    supportSuggestionButtons.forEach(button => button.addEventListener('click', () => void askSupport(button.textContent || '')));
 })();

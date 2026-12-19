@@ -11,23 +11,41 @@ namespace QuanLySanBong.Controllers;
 
 public class SanBongController : Controller
 {
-    private const int ThoiLuongToiThieuPhut = 45;
-    private const int ThoiLuongToiDaPhut = 90;
-    private const int BuocThoiLuongPhut = 5;
-    private const int BuocKhungGioPhut = 30;
+    private const int BuocKhungGioPhut = BookingAvailabilityService.StartStepMinutes;
     private const double BanKinhTimSanGanKm = 15;
+    private const string ChuaCapNhatDiaChi = "Chưa cập nhật địa chỉ";
+    private static readonly int[] AllowedCourtSizes = [5, 7, 11];
     private static readonly List<string> TinhThanhOptions = TinhThanhVietNam.DanhSach;
     private readonly AppDbContext _db;
+    private readonly BookingAvailabilityService _availability;
 
-    public SanBongController(AppDbContext db) => _db = db;
+    public SanBongController(AppDbContext db, BookingAvailabilityService availability)
+    {
+        _db = db;
+        _availability = availability;
+    }
 
     [HttpGet]
     public async Task<IActionResult> Index(int? soNguoi, string? diaDiem, double? viDo, double? kinhDo)
     {
+        var warnings = new List<string>();
+        int? validatedSoNguoi = soNguoi;
+        if (soNguoi.HasValue && !AllowedCourtSizes.Contains(soNguoi.Value))
+        {
+            validatedSoNguoi = null;
+            warnings.Add("Loại sân không hợp lệ. Hệ thống chỉ hỗ trợ sân 5, 7 hoặc 11 người.");
+        }
+
+        var hasValidCoordinates = viDo is >= -90 and <= 90 && kinhDo is >= -180 and <= 180;
+        if ((viDo.HasValue || kinhDo.HasValue) && !hasValidCoordinates)
+        {
+            warnings.Add("Tọa độ vị trí không hợp lệ (vĩ độ -90 đến 90, kinh độ -180 đến 180). Đang hiển thị tất cả sân.");
+        }
+
         var query = _db.SanBongs.AsNoTracking().Include(s => s.LoaiSan).Include(s => s.BangGias)
             .Where(s => s.TrangThai == "Hoạt động");
-        if (soNguoi.HasValue)
-            query = query.Where(s => s.LoaiSan != null && s.LoaiSan.SoLuongToiDa == soNguoi.Value);
+        if (validatedSoNguoi.HasValue)
+            query = query.Where(s => s.LoaiSan != null && s.LoaiSan.SoLuongToiDa == validatedSoNguoi.Value);
         if (!string.IsNullOrWhiteSpace(diaDiem))
         {
             var selectedLocation = diaDiem.Trim();
@@ -35,16 +53,16 @@ public class SanBongController : Controller
             query = query.Where(s => s.DiaChi != null && EF.Functions.Like(s.DiaChi, locationPattern));
         }
 
-        var fields = await query.OrderBy(s => s.TenSan).ToListAsync();
-        var hasUserLocation = viDo is >= -90 and <= 90 && kinhDo is >= -180 and <= 180;
+        var fields = await query.OrderByDescending(s => s.MaSan).ToListAsync();
         var model = new SanBongListViewModel
         {
-            SoNguoi = soNguoi,
+            SoNguoi = validatedSoNguoi,
             DiaDiem = diaDiem,
             DiaDiemOptions = TinhThanhOptions,
-            ViDoNguoiDung = hasUserLocation ? viDo : null,
-            KinhDoNguoiDung = hasUserLocation ? kinhDo : null,
+            ViDoNguoiDung = hasValidCoordinates ? viDo : null,
+            KinhDoNguoiDung = hasValidCoordinates ? kinhDo : null,
             BanKinhGanKm = BanKinhTimSanGanKm,
+            FilterWarning = warnings.Count > 0 ? string.Join(" ", warnings) : null,
             SanBongs = fields.Select(s => new SanBongCardViewModel
             {
                 MaSan = s.MaSan,
@@ -52,15 +70,15 @@ public class SanBongController : Controller
                 TenLoaiSan = s.LoaiSan?.TenLoaiSan ?? "Sân bóng",
                 SoNguoi = s.LoaiSan?.SoLuongToiDa ?? 0,
                 MoTa = s.MoTa,
-                DiaChi = s.DiaChi,
+                DiaChi = string.IsNullOrWhiteSpace(s.DiaChi) ? ChuaCapNhatDiaChi : s.DiaChi,
                 HinhAnh = !string.IsNullOrWhiteSpace(s.HinhAnh) ? s.HinhAnh : AnhMacDinh(s.LoaiSan?.SoLuongToiDa ?? 0),
                 GiaTu = s.BangGias.Select(g => (decimal?)g.GiaTien).Min(),
-                KhoangCachKm = hasUserLocation && s.ViDo.HasValue && s.KinhDo.HasValue
+                KhoangCachKm = hasValidCoordinates && s.ViDo.HasValue && s.KinhDo.HasValue
                     ? TinhKhoangCachKm(viDo!.Value, kinhDo!.Value, s.ViDo.Value, s.KinhDo.Value)
                     : null
-            }).OrderBy(card => card.KhoangCachKm ?? double.MaxValue).ToList()
+            }).ToList()
         };
-        if (hasUserLocation)
+        if (hasValidCoordinates)
         {
             model.SanBongs = model.SanBongs
                 .Where(court => court.KhoangCachKm.HasValue && court.KhoangCachKm.Value <= BanKinhTimSanGanKm)
@@ -77,56 +95,111 @@ public class SanBongController : Controller
             .FirstOrDefaultAsync(s => s.MaSan == id && s.TrangThai == "Hoạt động");
         if (field == null) return NotFound();
 
-        var selectedDate = ngay?.Date ?? DateTime.Today;
-        if (selectedDate < DateTime.Today) selectedDate = DateTime.Today;
+        var businessNow = BookingAvailabilityService.BusinessNow;
+        var businessToday = businessNow.Date;
+        var maxDate = BookingAvailabilityService.BusinessMaxBookingDate;
+        var selectedDate = ngay?.Date ?? businessToday;
+        if (selectedDate < businessToday) selectedDate = businessToday;
+        if (selectedDate > maxDate)
+        {
+            selectedDate = maxDate;
+            TempData["BookingSelectionError"] = $"Hệ thống chỉ hỗ trợ đặt sân trước tối đa {BookingAvailabilityService.MaxAdvanceBookingDays} ngày (đến {maxDate:dd/MM/yyyy}).";
+        }
         if (!LaThoiLuongHopLe(thoiLuongPhut)) thoiLuongPhut = 60;
-        var duration = TimeSpan.FromMinutes(thoiLuongPhut);
         var prices = await _db.BangGias.AsNoTracking().Where(g => g.MaSan == id).ToListAsync();
         var dayType = selectedDate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "Cuối tuần" : "Ngày thường";
-        var dayPrices = prices.Where(p => string.IsNullOrWhiteSpace(p.LoaiNgay) || p.LoaiNgay == "Tất cả" || p.LoaiNgay == dayType).ToList();
+        var dayPrices = prices.Where(p => string.IsNullOrWhiteSpace(p.LoaiNgay) || p.LoaiNgay is "Tất cả" or "Tất cả ngày" || p.LoaiNgay == dayType).ToList();
+        var priceBands = dayPrices.Select(price => new BookingPriceBand(
+            price.MaGia, price.GioBatDau, price.GioKetThuc, price.GiaTien, price.LoaiNgay)).ToList();
         var reservations = await _db.PhieuDatSans.AsNoTracking()
             .Where(p => p.MaSan == id && p.NgayDat == selectedDate)
-            .Select(p => new { p.GioBatDau, p.GioKetThuc, p.TrangThai })
+            .Select(p => new BookingInterval(p.MaPhieu, p.GioBatDau, p.GioKetThuc, p.TrangThai))
             .ToListAsync();
+        var currentTime = businessNow.TimeOfDay;
 
         var possibleStarts = dayPrices
             .Where(price => price.GioKetThuc > price.GioBatDau)
             .SelectMany(price =>
             {
-                var count = (int)((price.GioKetThuc - price.GioBatDau).TotalMinutes / BuocKhungGioPhut);
+                var count = (int)Math.Ceiling((price.GioKetThuc - price.GioBatDau).TotalMinutes / BuocKhungGioPhut);
                 return Enumerable.Range(0, count)
-                    .Select(index => price.GioBatDau.Add(TimeSpan.FromMinutes(index * BuocKhungGioPhut)));
+                    .Select(index => price.GioBatDau.Add(TimeSpan.FromMinutes(index * BuocKhungGioPhut)))
+                    .Where(start => start < price.GioKetThuc);
             })
             .Distinct()
             .OrderBy(start => start)
             .ToList();
+        var minBookingStart = businessNow.DateTime.AddMinutes(BookingAvailabilityService.MinimumLeadTimeMinutes);
         var slots = new List<SanBongSlotViewModel>();
         foreach (var start in possibleStarts)
         {
-            var end = start + duration;
-            var price = dayPrices
-                .Where(candidate => candidate.GioBatDau <= start && candidate.GioKetThuc >= end)
-                .OrderByDescending(candidate => candidate.LoaiNgay == dayType)
-                .ThenByDescending(candidate => candidate.GioBatDau)
-                .FirstOrDefault();
-            if (price == null) continue;
+            var slotStartDateTime = selectedDate.Add(start);
+            var isPast = slotStartDateTime <= businessNow.DateTime;
+            var isTooSoon = !isPast && slotStartDateTime < minBookingStart;
+            var durationOptions = new List<SanBongDurationOptionViewModel>();
+            foreach (var durationMinutes in BookingAvailabilityService.AllowedDurations)
+            {
+                var end = start + TimeSpan.FromMinutes(durationMinutes);
+                var hasPrice = BookingAvailabilityService.TryCalculatePrice(
+                    priceBands, selectedDate, start, end, out var totalPrice, out _, out _);
+                var isBooked = BookingAvailabilityService.HasConflict(reservations, start, end);
+                var status = isPast ? "da-qua-gio"
+                    : isTooSoon ? "qua-sat-gio"
+                    : isBooked ? "da-dat"
+                    : hasPrice ? "con-trong"
+                    : "ngoai-gio";
+                durationOptions.Add(new SanBongDurationOptionViewModel
+                {
+                    Phut = durationMinutes,
+                    TongTien = hasPrice ? totalPrice : 0,
+                    TrongGioHoatDong = hasPrice,
+                    ConTrong = hasPrice && !isBooked && !isPast && !isTooSoon,
+                    TrangThai = status
+                });
+            }
 
-            var isBooked = reservations.Any(r => !LaPhieuDaHuy(r.TrangThai) && start < r.GioKetThuc && end > r.GioBatDau);
+            var currentOption = durationOptions.First(option => option.Phut == thoiLuongPhut);
+            if (!durationOptions.Any(option => option.TrongGioHoatDong)) continue;
+            var endTime = start + TimeSpan.FromMinutes(thoiLuongPhut);
             slots.Add(new SanBongSlotViewModel
             {
                 BatDau = start,
-                KetThuc = end,
-                GiaMoiGio = price.GiaTien,
-                TongTien = decimal.Round(price.GiaTien * (decimal)duration.TotalHours, 0),
-                ConTrong = !isBooked
+                KetThuc = endTime,
+                GiaMoiGio = currentOption.TrongGioHoatDong
+                    ? currentOption.TongTien / (thoiLuongPhut / 60m)
+                    : 0,
+                TongTien = currentOption.TongTien,
+                ConTrong = currentOption.ConTrong,
+                DaQuaGio = isPast,
+                QuaSatGio = isTooSoon,
+                NgoaiGio = !currentOption.TrongGioHoatDong,
+                ThoiLuongOptions = durationOptions
             });
         }
 
-        var reviewQuery = _db.DanhGias.AsNoTracking().Where(r => r.MaSan == id);
+        var signedInUserId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedUserId) ? parsedUserId : 0;
+        var canReview = false;
+        if (signedInUserId != 0)
+        {
+            var pastCompletedBookings = await _db.PhieuDatSans.AsNoTracking()
+                .Where(booking => booking.MaSan == id && booking.MaNguoiDungDat == signedInUserId &&
+                    booking.TrangThai == "Đã hoàn thành" && booking.NgayDat < DateTime.Today.AddDays(1))
+                .Select(booking => new { booking.NgayDat, booking.GioKetThuc })
+                .ToListAsync();
+            canReview = pastCompletedBookings.Any(booking => booking.NgayDat.Date.Add(booking.GioKetThuc) <= DateTime.Now);
+        }
+        var reviewQuery = _db.DanhGias.AsNoTracking().Where(r => r.MaSan == id && r.TrangThai == "Đã duyệt" &&
+            r.MaPhieu != null && r.PhieuDatSan != null && r.PhieuDatSan.MaSan == r.MaSan &&
+            r.PhieuDatSan.MaNguoiDungDat == r.MaNguoiDung && r.PhieuDatSan.TrangThai == "Đã hoàn thành" &&
+            (r.PhieuDatSan.NgayDat < DateTime.Today ||
+             (r.PhieuDatSan.NgayDat == DateTime.Today && r.PhieuDatSan.GioKetThuc <= DateTime.Now.TimeOfDay)));
         var reviewStats = await reviewQuery.Select(r => (double?)r.SoSao).AverageAsync();
         var reviews = await reviewQuery.Include(r => r.NguoiDung).OrderByDescending(r => r.NgayDanhGia).Take(12)
             .Select(r => new SanBongReviewViewModel
             {
+                MaDanhGia = r.MaDanhGia,
+                MaNguoiDung = r.MaNguoiDung,
+                LaCuaToi = signedInUserId != 0 && r.MaNguoiDung == signedInUserId,
                 TenNguoiDung = r.NguoiDung != null ? r.NguoiDung.HoTen : "Người chơi",
                 SoSao = r.SoSao,
                 NoiDung = r.NoiDung ?? "",
@@ -147,7 +220,7 @@ public class SanBongController : Controller
             TenLoaiSan = field.LoaiSan?.TenLoaiSan ?? "Sân bóng",
             SoNguoi = field.LoaiSan?.SoLuongToiDa ?? 0,
             MoTa = field.MoTa,
-            DiaChi = field.DiaChi,
+            DiaChi = string.IsNullOrWhiteSpace(field.DiaChi) ? ChuaCapNhatDiaChi : field.DiaChi,
             ViDo = field.ViDo,
             KinhDo = field.KinhDo,
             HinhAnh = !string.IsNullOrWhiteSpace(field.HinhAnh) ? field.HinhAnh : AnhMacDinh(field.LoaiSan?.SoLuongToiDa ?? 0),
@@ -156,6 +229,7 @@ public class SanBongController : Controller
             GiaTu = dayPrices.Select(p => (decimal?)p.GiaTien).Min(),
             DiemTrungBinh = reviewStats ?? 0,
             SoDanhGia = await reviewQuery.CountAsync(),
+            CoTheDanhGia = canReview,
             KhungGios = slots,
             DanhGias = reviews
         };
@@ -170,12 +244,23 @@ public class SanBongController : Controller
         var model = await TaoThongTinThanhToanAsync(maSan, ngayDat, gioBatDau, gioKetThuc);
         if (model == null)
         {
-            TempData["BookingSelectionError"] = "Khung giờ vừa chọn không còn hợp lệ hoặc đã có người đặt. Hãy chọn lại khung giờ.";
+            var courtExistsAndActive = await _db.SanBongs.AsNoTracking()
+                .AnyAsync(s => s.MaSan == maSan && s.TrangThai == "Hoạt động");
+            if (!courtExistsAndActive)
+                return NotFound();
+
+            var availability = await _availability.CheckAsync(maSan, ngayDat, gioBatDau, gioKetThuc);
+            TempData["BookingSelectionError"] = availability.Error ?? "Khung giờ này không còn khả dụng. Hãy chọn lại khung giờ.";
             var duration = (int)(gioKetThuc - gioBatDau).TotalMinutes;
+            var safeDate = ngayDat.Date < BookingAvailabilityService.BusinessToday
+                ? BookingAvailabilityService.BusinessToday
+                : ngayDat.Date > BookingAvailabilityService.BusinessMaxBookingDate
+                    ? BookingAvailabilityService.BusinessMaxBookingDate
+                    : ngayDat.Date;
             return RedirectToAction(nameof(ChiTiet), new
             {
                 id = maSan,
-                ngay = ngayDat.ToString("yyyy-MM-dd"),
+                ngay = safeDate.ToString("yyyy-MM-dd"),
                 thoiLuongPhut = LaThoiLuongHopLe(duration) ? duration : 60
             });
         }
@@ -208,13 +293,15 @@ public class SanBongController : Controller
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var slotTaken = await _db.PhieuDatSans.AnyAsync(p => p.MaSan == checkout.MaSan && p.NgayDat == checkout.NgayDat.Date &&
-            !p.TrangThai.Contains("hủy") && p.GioBatDau < checkout.GioKetThuc && p.GioKetThuc > checkout.GioBatDau);
-        if (slotTaken)
+        var finalAvailability = await _availability.CheckAsync(checkout.MaSan, checkout.NgayDat,
+            checkout.GioBatDau, checkout.GioKetThuc);
+        if (!finalAvailability.IsAvailable)
         {
-            checkout.LoiLich = "Khung giờ này vừa được đặt. Vui lòng quay lại chọn khung giờ khác.";
+            checkout.LoiLich = finalAvailability.Error ?? "Khung giờ này không còn khả dụng. Vui lòng chọn lại.";
             return View(checkout);
         }
+        checkout.GiaMoiGio = finalAvailability.HourlyPrice!.Value;
+        checkout.TongTien = finalAvailability.TotalPrice!.Value;
         var serviceIds = requestedServices.Select(x => x.MaDichVu).ToList();
         var services = serviceIds.Count == 0
             ? new List<DichVu>()
@@ -330,6 +417,20 @@ public class SanBongController : Controller
             return RedirectToAction(nameof(ChiTiet), new { id = maSan });
         var user = await _db.NguoiDungs.FirstOrDefaultAsync(u => u.MaNguoiDung == userId && u.TrangThai);
         if (user == null) return Challenge();
+        var completedBookings = await _db.PhieuDatSans.AsNoTracking()
+            .Where(booking => booking.MaSan == maSan && booking.MaNguoiDungDat == userId &&
+                booking.TrangThai == "Đã hoàn thành" && booking.NgayDat < DateTime.Today.AddDays(1))
+            .Select(booking => new { booking.MaPhieu, booking.NgayDat, booking.GioKetThuc })
+            .ToListAsync();
+        var eligibleBooking = completedBookings
+            .Where(booking => booking.NgayDat.Date.Add(booking.GioKetThuc) <= DateTime.Now)
+            .OrderByDescending(booking => booking.NgayDat)
+            .FirstOrDefault();
+        if (eligibleBooking == null)
+        {
+            TempData["ReviewMessage"] = "Bạn chỉ có thể đánh giá sân sau khi hoàn thành một lượt chơi tại đây.";
+            return RedirectToReviewSection(maSan);
+        }
         var review = await _db.DanhGias.FirstOrDefaultAsync(r => r.MaSan == maSan && r.MaNguoiDung == userId);
         if (review == null)
         {
@@ -337,31 +438,72 @@ public class SanBongController : Controller
             _db.DanhGias.Add(review);
         }
         review.SoSao = soSao;
+        review.MaPhieu = eligibleBooking.MaPhieu;
         review.NoiDung = string.IsNullOrWhiteSpace(noiDung) ? null : noiDung.Trim()[..Math.Min(noiDung.Trim().Length, 500)];
         review.NgayDanhGia = DateTime.Now;
+        review.TrangThai = "Chờ duyệt";
+        review.LyDoAn = null;
         await _db.SaveChangesAsync();
+        TempData["ReviewMessage"] = "Đã gửi đánh giá. Nội dung sẽ hiển thị sau khi được kiểm duyệt.";
         return RedirectToAction(nameof(ChiTiet), new { id = maSan, ngay = DateTime.Today.ToString("yyyy-MM-dd") });
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BaoCaoDanhGia(int maDanhGia, string? lyDo)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Challenge();
+        var review = await _db.DanhGias.FirstOrDefaultAsync(item => item.MaDanhGia == maDanhGia && item.TrangThai == "Đã duyệt");
+        if (review == null) return NotFound();
+        if (review.MaNguoiDung == userId)
+        {
+            TempData["ReviewMessage"] = "Bạn không thể báo cáo đánh giá của chính mình.";
+            return RedirectToReviewSection(review.MaSan);
+        }
+        var accountExists = await _db.NguoiDungs.AnyAsync(account => account.MaNguoiDung == userId && account.TrangThai);
+        if (!accountExists) return Challenge();
+        var trimmedReason = lyDo?.Trim();
+        var allowedReasons = new[] { "Nội dung không phù hợp", "Spam hoặc quảng cáo", "Thông tin sai lệch", "Khác" };
+        if (trimmedReason == null || !allowedReasons.Contains(trimmedReason, StringComparer.Ordinal) || trimmedReason.Length > 300)
+        {
+            TempData["ReviewMessage"] = "Vui lòng chọn lý do báo cáo hợp lệ.";
+            return RedirectToReviewSection(review.MaSan);
+        }
+        var previousReportCount = await _db.BaoCaoDanhGias.CountAsync(report => report.MaDanhGia == maDanhGia);
+        if (await _db.BaoCaoDanhGias.AnyAsync(report => report.MaDanhGia == maDanhGia && report.MaNguoiDung == userId))
+        {
+            TempData["ReviewMessage"] = "Bạn đã báo cáo đánh giá này rồi.";
+            return RedirectToReviewSection(review.MaSan);
+        }
+        var report = new BaoCaoDanhGia { MaDanhGia = maDanhGia, MaNguoiDung = userId, LyDo = trimmedReason };
+        _db.BaoCaoDanhGias.Add(report);
+        if (previousReportCount + 1 >= 2)
+        {
+            review.TrangThai = "Chờ duyệt";
+            review.LyDoAn = "Tạm ẩn tự động sau khi nhận nhiều báo cáo; cần quản trị viên kiểm duyệt.";
+        }
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            _db.Entry(report).State = EntityState.Detached;
+            TempData["ReviewMessage"] = "Bạn đã gửi báo cáo đánh giá này rồi.";
+            return RedirectToReviewSection(review.MaSan);
+        }
+        TempData["ReviewMessage"] = "Đã gửi báo cáo. Cảm ơn bạn đã giúp kiểm duyệt nội dung.";
+        return RedirectToReviewSection(review.MaSan);
     }
 
     private async Task<DatSanThanhToanViewModel?> TaoThongTinThanhToanAsync(int maSan, DateTime ngayDat, TimeSpan start, TimeSpan end)
     {
         var field = await _db.SanBongs.AsNoTracking().Include(s => s.LoaiSan)
             .FirstOrDefaultAsync(s => s.MaSan == maSan && s.TrangThai == "Hoạt động");
-        var duration = end - start;
-        if (field == null || ngayDat.Date < DateTime.Today || end <= start ||
-            duration.TotalMinutes != Math.Truncate(duration.TotalMinutes) ||
-            !LaThoiLuongHopLe((int)duration.TotalMinutes) ||
-            start.Ticks % TimeSpan.FromMinutes(BuocKhungGioPhut).Ticks != 0 ||
-            (ngayDat.Date == DateTime.Today && ngayDat.Date.Add(start) <= DateTime.Now)) return null;
-        var dayType = ngayDat.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "Cuối tuần" : "Ngày thường";
-        var rates = await _db.BangGias.AsNoTracking().Where(p => p.MaSan == maSan).ToListAsync();
-        var rate = rates.Where(p => p.GioBatDau <= start && p.GioKetThuc >= end &&
-                (string.IsNullOrWhiteSpace(p.LoaiNgay) || p.LoaiNgay == "Tất cả" || p.LoaiNgay == dayType))
-            .OrderByDescending(p => p.LoaiNgay == dayType).FirstOrDefault();
-        if (rate == null) return null;
-        var conflict = await _db.PhieuDatSans.AnyAsync(p => p.MaSan == maSan && p.NgayDat == ngayDat.Date &&
-            !p.TrangThai.Contains("hủy") && p.GioBatDau < end && p.GioKetThuc > start);
-        if (conflict) return null;
+        if (field == null) return null;
+        var availability = await _availability.CheckAsync(maSan, ngayDat, start, end);
+        if (!availability.IsAvailable || !availability.HourlyPrice.HasValue || !availability.TotalPrice.HasValue) return null;
         var availableServices = await _db.DichVus.AsNoTracking().Where(x => x.SoLuongTon > 0)
             .OrderBy(x => x.TenDichVu)
             .Select(x => new DatSanDichVuOptionViewModel
@@ -372,7 +514,6 @@ public class SanBongController : Controller
                 DonGia = x.DonGia,
                 SoLuongTon = x.SoLuongTon
             }).ToListAsync();
-        var durationHours = (decimal)duration.TotalHours;
         return new DatSanThanhToanViewModel
         {
             MaSan = field.MaSan,
@@ -382,8 +523,8 @@ public class SanBongController : Controller
             NgayDat = ngayDat.Date,
             GioBatDau = start,
             GioKetThuc = end,
-            GiaMoiGio = rate.GiaTien,
-            TongTien = decimal.Round(rate.GiaTien * durationHours, 0),
+            GiaMoiGio = availability.HourlyPrice.Value,
+            TongTien = availability.TotalPrice.Value,
             DichVuOptions = availableServices
         };
     }
@@ -396,10 +537,13 @@ public class SanBongController : Controller
             (user.SoDienThoai != null && k.SoDienThoai == user.SoDienThoai));
     }
 
-    private static bool LaPhieuDaHuy(string status) => status.Contains("hủy", StringComparison.OrdinalIgnoreCase) || status.Contains("cancel", StringComparison.OrdinalIgnoreCase);
+    private IActionResult RedirectToReviewSection(int courtId)
+    {
+        var path = Url.Action(nameof(ChiTiet), new { id = courtId }) ?? $"/SanBong/ChiTiet/{courtId}";
+        return Redirect(path + "#reviews");
+    }
 
-    private static bool LaThoiLuongHopLe(int minutes) =>
-        minutes >= ThoiLuongToiThieuPhut && minutes <= ThoiLuongToiDaPhut && minutes % BuocThoiLuongPhut == 0;
+    private static bool LaThoiLuongHopLe(int minutes) => BookingAvailabilityService.IsDurationAllowed(minutes);
 
     private static string AnhMacDinh(int soNguoi) => soNguoi switch
     {

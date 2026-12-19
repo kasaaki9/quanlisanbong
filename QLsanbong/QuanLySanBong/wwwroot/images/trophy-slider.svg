@@ -11,10 +11,12 @@
       <stop offset="1" stop-color="#d78b14"/>
     </linearGradient>
   </defs>
-  <circle cx="32" cy="34" r="29" fill="#082418" opacity=".16"/>
+  <circle cx="32" cy="32" r="29" fill="#082418" opacity=".16"/>
   <circle cx="32" cy="32" r="28" fill="url(#medal)" stroke="#173b2b" stroke-width="3"/>
-  <path d="M21 15h22v5c0 9-4.3 15-11 15s-11-6-11-15z" fill="url(#gold)" stroke="#85590d" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M21 18h-7v4c0 5.2 3.2 8.5 8.6 9m20.4-13h7v4c0 5.2-3.2 8.5-8.6 9" fill="none" stroke="#e7aa29" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
-  <path d="M32 35v8m-8 0h16l4 6H20z" fill="url(#gold)" stroke="#85590d" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="m32 18 2.3 4.6 5.1.7-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1-3.7-3.6 5.1-.7z" fill="#fff9db"/>
+  <g stroke="#85590d" stroke-linejoin="round" stroke-width="2.1">
+    <path d="M18 14h28v7c0 8.7-5.7 15.1-14 15.1S18 29.7 18 21z" fill="url(#gold)"/>
+    <path d="M18 18h-7v4.2c0 5.3 3.5 8.8 9 9.2m26-13.4h7v4.2c0 5.3-3.5 8.8-9 9.2" fill="none" stroke="#d99616" stroke-linecap="round" stroke-width="3.8"/>
+    <path d="M32 36v8m-9 0h18l5 7H18z" fill="url(#gold)"/>
+  </g>
+  <path d="m32 17.5 2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8z" fill="#fff9db"/>
 </svg>

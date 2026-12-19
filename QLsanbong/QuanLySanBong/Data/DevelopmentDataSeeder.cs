@@ -87,6 +87,48 @@ public static class DevelopmentDataSeeder
 
         await db.SaveChangesAsync();
 
+        var allCourtsForCleanup = await db.SanBongs.OrderBy(c => c.MaSan).ToListAsync();
+        var courtsUpdated = false;
+        for (var idx = 0; idx < allCourtsForCleanup.Count; idx++)
+        {
+            var court = allCourtsForCleanup[idx];
+            var normalizedName = System.Text.RegularExpressions.Regex.Replace(court.TenSan.Trim(), @"(?<=\S)\(", " (");
+            if (normalizedName.StartsWith("sân ", StringComparison.Ordinal))
+                normalizedName = "Sân " + normalizedName[4..];
+            if (normalizedName != court.TenSan)
+            {
+                court.TenSan = normalizedName;
+                courtsUpdated = true;
+            }
+
+            if (string.IsNullOrWhiteSpace(court.DiaChi))
+            {
+                court.DiaChi = "Quận 1, Thành phố Hồ Chí Minh";
+                courtsUpdated = true;
+            }
+
+            var desc = court.MoTa?.Trim() ?? string.Empty;
+            if (desc is "sân như cái ghế" or "đẹp" or "okokoko" or "dc rồi")
+            {
+                court.MoTa = "Sân cỏ nhân tạo tiêu chuẩn, có đèn chiếu sáng buổi tối và khu vực nghỉ ngơi thoáng mát.";
+                courtsUpdated = true;
+            }
+
+            if (!court.ViDo.HasValue || !court.KinhDo.HasValue)
+            {
+                var addr = court.DiaChi ?? string.Empty;
+                if (addr.Contains("Hồ Chí Minh", StringComparison.OrdinalIgnoreCase) ||
+                    addr.Contains("TP.HCM", StringComparison.OrdinalIgnoreCase))
+                {
+                    court.ViDo = 10.7765 + (idx % 10) * 0.0008;
+                    court.KinhDo = 106.7005 + (idx % 10) * 0.0008;
+                    courtsUpdated = true;
+                }
+            }
+        }
+        if (courtsUpdated)
+            await db.SaveChangesAsync();
+
         var fields = await db.SanBongs.Include(x => x.BangGias).ToListAsync();
         foreach (var field in fields)
         {
@@ -502,7 +544,8 @@ public static class DevelopmentDataSeeder
                     MaNguoiDung = booking.MaNguoiDungDat!.Value,
                     SoSao = i == 2 ? 4 : 5,
                     NoiDung = reviewTexts[i],
-                    NgayDanhGia = booking.NgayDat.AddDays(1)
+                    NgayDanhGia = booking.NgayDat.AddDays(1),
+                    TrangThai = "Đã duyệt"
                 });
             }
 
