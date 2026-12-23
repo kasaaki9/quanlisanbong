@@ -31,6 +31,7 @@
         public DbSet<DanhGia> DanhGias => Set<DanhGia>();
         public DbSet<BaoCaoDanhGia> BaoCaoDanhGias => Set<BaoCaoDanhGia>();
         public DbSet<HoTro> HoTros => Set<HoTro>();
+        public DbSet<KeoDau> KeoDaus => Set<KeoDau>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -318,5 +319,34 @@
             modelBuilder.Entity<BangGia>().Property(x => x.GioKetThuc).HasColumnType("time");
             modelBuilder.Entity<CaLamViec>().Property(x => x.ThoiGianBatDau).HasColumnType("time");
             modelBuilder.Entity<CaLamViec>().Property(x => x.ThoiGianKetThuc).HasColumnType("time");
+
+            modelBuilder.Entity<KeoDau>()
+                .HasOne(x => x.NguoiDang)
+                .WithMany()
+                .HasForeignKey(x => x.MaNguoiDang)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<KeoDau>()
+                .HasOne(x => x.NguoiNhan)
+                .WithMany()
+                .HasForeignKey(x => x.MaNguoiNhan)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<KeoDau>()
+                .HasOne(x => x.SanBong)
+                .WithMany()
+                .HasForeignKey(x => x.MaSan)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<KeoDau>()
+                .HasOne(x => x.PhieuDatSan)
+                .WithMany()
+                .HasForeignKey(x => x.MaPhieuDatSan)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<KeoDau>().Property(x => x.NgayThiDau).HasColumnType("date");
+            modelBuilder.Entity<KeoDau>().Property(x => x.GioBatDau).HasColumnType("time");
+            modelBuilder.Entity<KeoDau>().Property(x => x.GioKetThuc).HasColumnType("time");
+            modelBuilder.Entity<KeoDau>().HasIndex(x => new { x.TrangThai, x.NgayThiDau });
         }
     }

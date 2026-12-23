@@ -30,6 +30,7 @@
             <a class="admin-nav-link @(ViewBag.ActiveModule == "vi-tri-san" ? "active" : "")" asp-controller="Admin" asp-action="ViTriSan"><i class="bi bi-geo-alt"></i><span>Vị trí sân</span></a>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "bang-gia" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="bang-gia"><i class="bi bi-tags"></i><span>Bảng giá</span><em>@ViewBag.PriceCount</em></a>
             <div class="nav-group-label">ĐẶT SÂN</div>
+            <a class="admin-nav-link @(ViewBag.ActiveModule == "lich-san" ? "active" : "")" asp-controller="Admin" asp-action="LichSan"><i class="bi bi-calendar3-week"></i><span>Lịch sân trực quan</span></a>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "khach-hang" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="khach-hang"><i class="bi bi-people"></i><span>Khách hàng</span><em>@ViewBag.CustomerCount</em></a>
             <a class="admin-nav-link @(ViewBag.ActiveModule == "phieu-dat-san" ? "active" : "")" asp-controller="Admin" asp-action="Module" asp-route-id="phieu-dat-san"><i class="bi bi-calendar2-check"></i><span>Phiếu đặt sân</span><em>@ViewBag.BookingCount</em></a>
             <div class="nav-group-label">THANH TOÁN</div>

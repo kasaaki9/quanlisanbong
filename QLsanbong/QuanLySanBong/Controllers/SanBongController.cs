@@ -89,6 +89,20 @@ public class SanBongController : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> LichSan(
+        DateTime? ngay,
+        int? soNguoi,
+        string? diaDiem,
+        [FromServices] TimelineService timelineService,
+        CancellationToken cancellationToken)
+    {
+        var model = await timelineService.BuildAsync(
+            ngay, soNguoi, diaDiem, isAdminView: false, cancellationToken: cancellationToken);
+        ViewData["Title"] = "Lịch sân trực quan";
+        return View(model);
+    }
+
+    [HttpGet]
     public async Task<IActionResult> ChiTiet(int id, DateTime? ngay, int thoiLuongPhut = 60)
     {
         var field = await _db.SanBongs.AsNoTracking().Include(s => s.LoaiSan)

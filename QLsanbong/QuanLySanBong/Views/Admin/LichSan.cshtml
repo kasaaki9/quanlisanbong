@@ -1,0 +1,315 @@
+@model QuanLySanBong.ViewModels.TimelinePageViewModel
+@{
+    ViewData["Title"] = "Lịch sân trực quan";
+    Layout = Model.IsStaff ? "_NhanVienLayout" : "_AdminLayout";
+    var prevDate = Model.NgayChon.AddDays(-1).ToString("yyyy-MM-dd");
+    var nextDate = Model.NgayChon.AddDays(1).ToString("yyyy-MM-dd");
+    var todayStr = Model.NgayToiThieu.ToString("yyyy-MM-dd");
+}
+
+<link rel="stylesheet" href="~/css/timeline.css" asp-append-version="true" />
+
+<section class="tl-page tl-admin">
+    <div class="tl-header">
+        <div>
+            <span class="admin-eyebrow">ĐIỀU PHỐI SÂN BÓNG</span>
+            <h1>Lịch sân ngày @Model.NgayChon.ToString("dd/MM/yyyy")</h1>
+            <p>Quan sát toàn bộ khung giờ theo từng sân. Nhấn vào ô đã đặt để xử lý nhanh hoặc nhấn vào ô trống để tạo phiếu.</p>
+        </div>
+        <div class="tl-filters">
+            @if (Model.IsStaff && Model.CanStaffOperate)
+            {
+                <a class="admin-add-button" asp-controller="NhanVien" asp-action="TaoPhieuDatSan" asp-route-ngayDat="@Model.NgayChon.ToString("yyyy-MM-dd")">
+                    <i class="bi bi-calendar-plus"></i> Tạo phiếu đặt sân
+                </a>
+            }
+            else if (!Model.IsStaff)
+            {
+                <a class="admin-add-button" asp-controller="Admin" asp-action="TaoMoi" asp-route-id="phieu-dat-san">
+                    <i class="bi bi-plus-lg"></i> Thêm phiếu đặt sân
+                </a>
+            }
+            <a class="tl-nav-btn" asp-controller="Admin" asp-action="Module" asp-route-id="phieu-dat-san">
+                <i class="bi bi-table"></i> Dạng bảng
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["AdminSuccess"] is string success) { <div class="module-alert success">@success</div> }
+    @if (TempData["AdminError"] is string error) { <div class="module-alert error">@error</div> }
+
+    <!-- KPI strip -->
+    <div class="tl-kpi-row">
+        <div class="tl-kpi">
+            <span class="tl-kpi-icon"><i class="bi bi-dribbble"></i></span>
+            <div><strong>@Model.TotalActiveCourts</strong><span>Sân đang hiển thị</span></div>
+        </div>
+        <div class="tl-kpi">
+            <span class="tl-kpi-icon blue"><i class="bi bi-calendar2-check"></i></span>
+            <div><strong>@Model.TotalBookingsInDay</strong><span>Phiếu trong ngày</span></div>
+        </div>
+        <div class="tl-kpi">
+            <span class="tl-kpi-icon amber"><i class="bi bi-hourglass-split"></i></span>
+            <div><strong>@Model.PendingBookingsInDay</strong><span>Chờ xác nhận</span></div>
+        </div>
+        <div class="tl-kpi">
+            <span class="tl-kpi-icon"><i class="bi bi-pie-chart-fill"></i></span>
+            <div><strong>@Model.OccupancyPercent%</strong><span>Tỷ lệ lấp đầy ngày</span></div>
+        </div>
+    </div>
+
+    <!-- Date & Filter Toolbar -->
+    <div class="tl-toolbar">
+        <div class="tl-filters">
+            <a class="tl-nav-btn" asp-controller="Admin" asp-action="LichSan" asp-route-ngay="@prevDate" asp-route-soNguoi="@Model.SoNguoi" title="Ngày trước">
+                <i class="bi bi-chevron-left"></i> Hôm trước
+            </a>
+            <a class="tl-nav-btn" asp-controller="Admin" asp-action="LichSan" asp-route-ngay="@todayStr" asp-route-soNguoi="@Model.SoNguoi">
+                Hôm nay
+            </a>
+            <a class="tl-nav-btn" asp-controller="Admin" asp-action="LichSan" asp-route-ngay="@nextDate" asp-route-soNguoi="@Model.SoNguoi" title="Ngày sau">
+                Hôm sau <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+
+        <form asp-controller="Admin" asp-action="LichSan" method="get" class="tl-filters">
+            <input type="date" name="ngay" value="@Model.NgayChon.ToString("yyyy-MM-dd")" class="tl-date-input" onchange="this.form.submit()" aria-label="Chọn ngày" />
+            <select name="soNguoi" class="tl-select" onchange="this.form.submit()" aria-label="Lọc theo loại sân">
+                <option value="">Tất cả loại sân</option>
+                <option value="5" selected="@(Model.SoNguoi == 5)">Sân 5 người</option>
+                <option value="7" selected="@(Model.SoNguoi == 7)">Sân 7 người</option>
+                <option value="11" selected="@(Model.SoNguoi == 11)">Sân 11 người</option>
+            </select>
+        </form>
+    </div>
+
+    <!-- Legend -->
+    <div class="tl-legend">
+        <span class="tl-legend-item"><i class="tl-dot available"></i> Trống (nhấn để tạo phiếu)</span>
+        <span class="tl-legend-item"><i class="tl-dot pending"></i> Chờ xác nhận</span>
+        <span class="tl-legend-item"><i class="tl-dot confirmed"></i> Đã xác nhận</span>
+        <span class="tl-legend-item"><i class="tl-dot completed"></i> Đã hoàn thành</span>
+        <span class="tl-legend-item"><i class="tl-dot past"></i> Đã qua / Ngoài giờ</span>
+    </div>
+
+    <!-- Grid -->
+    <div class="tl-grid-shell">
+        @if (Model.Courts.Count == 0)
+        {
+            <div class="tl-empty">
+                <i class="bi bi-calendar-x"></i>
+                <strong>Không có sân đang hoạt động</strong>
+                <p>Hãy kiểm tra bộ lọc hoặc trạng thái hoạt động của sân.</p>
+            </div>
+        }
+        else
+        {
+            <div class="tl-scroll">
+                <table class="tl-table" aria-label="Lịch sân quản trị ngày @Model.NgayChon.ToString("dd/MM/yyyy")">
+                    <thead>
+                        <tr>
+                            <th class="tl-court-col">Sân bóng (@Model.Courts.Count)</th>
+                            @foreach (var slot in Model.TimeSlots)
+                            {
+                                <th>@slot.ToString(@"hh\:mm")</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var court in Model.Courts)
+                        {
+                            <tr>
+                                <td class="tl-court-col">
+                                    <span class="tl-court-name">@court.TenSan</span>
+                                    <div class="tl-court-meta">
+                                        <span class="tl-size-badge">@court.SoNguoi người</span>
+                                        <span>@(court.GiaTu.HasValue ? MoneyFormat.Vnd(court.GiaTu.Value) + "đ/h" : "Chưa có giá")</span>
+                                    </div>
+                                </td>
+                                @foreach (var cell in court.Cells)
+                                {
+                                    if (cell.HiddenBySpan) { continue; }
+                                    <td class="tl-cell" colspan="@(cell.ColSpan > 1 ? cell.ColSpan : null)">
+                                        @if (cell.State == "available")
+                                        {
+                                            var defaultEnd = cell.DurationOptions.FirstOrDefault(d => d.Phut == 60 && d.KhaDung)?.GioKetThuc
+                                                ?? cell.DurationOptions.FirstOrDefault(d => d.KhaDung)?.GioKetThuc
+                                                ?? cell.KetThuc.ToString(@"hh\:mm");
+                                            var createUrl = Model.IsStaff
+                                                ? Url.Action("TaoPhieuDatSan", "NhanVien", new { maSan = court.MaSan, ngayDat = Model.NgayChon.ToString("yyyy-MM-dd"), gioBatDau = cell.BatDau.ToString(@"hh\:mm"), gioKetThuc = defaultEnd })
+                                                : Url.Action("TaoMoi", "Admin", new { id = "phieu-dat-san" });
+                                            if (Model.CanStaffOperate)
+                                            {
+                                                <a class="tl-slot-btn is-available" href="@createUrl" title="Tạo phiếu cho @court.TenSan lúc @cell.BatDau.ToString(@"hh\:mm")" style="text-decoration:none">
+                                                    <strong>+ Trống</strong>
+                                                    @if (cell.GiaGio.HasValue)
+                                                    {
+                                                        <small>@((cell.GiaGio.Value / 1000m).ToString("0"))k/h</small>
+                                                    }
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <div class="tl-slot-btn is-available" style="cursor:default">
+                                                    <strong>Trống</strong>
+                                                </div>
+                                            }
+                                        }
+                                        else if (cell.State is "pending" or "confirmed" or "completed")
+                                        {
+                                            var css = cell.State == "pending" ? "is-pending" : cell.State == "completed" ? "is-completed" : "is-confirmed";
+                                            <button type="button"
+                                                    class="tl-slot-btn @css is-booking-block js-admin-booking"
+                                                    data-id="@cell.MaPhieu"
+                                                    data-court="@court.TenSan"
+                                                    data-customer="@cell.TenKhachHang"
+                                                    data-phone="@(cell.SoDienThoaiKhach ?? "—")"
+                                                    data-time="@cell.BookingStart?.ToString(@"hh\:mm") – @cell.BookingEnd?.ToString(@"hh\:mm")"
+                                                    data-amount="@(cell.TongTienSan.HasValue ? MoneyFormat.Vnd(cell.TongTienSan.Value) + " đ" : "—")"
+                                                    data-status="@cell.TrangThaiPhieu"
+                                                    data-paid="@(cell.DaThanhToan ? "true" : "false")"
+                                                    data-note="@(string.IsNullOrWhiteSpace(cell.GhiChu) ? "Không có ghi chú" : cell.GhiChu)"
+                                                    title="Phiếu #@cell.MaPhieu · @cell.TenKhachHang (@cell.TrangThaiPhieu)">
+                                                <span class="tl-booking-title">#@cell.MaPhieu · @cell.TenKhachHang</span>
+                                                <span class="tl-booking-sub">@cell.BookingStart?.ToString(@"hh\:mm")–@cell.BookingEnd?.ToString(@"hh\:mm") · @cell.TrangThaiPhieu</span>
+                                            </button>
+                                        }
+                                        else if (cell.State == "too-soon")
+                                        {
+                                            <div class="tl-slot-static is-too-soon" title="Sát giờ (&lt;1 tiếng)">&lt;1h</div>
+                                        }
+                                        else if (cell.State == "past")
+                                        {
+                                            <div class="tl-slot-static" title="Đã qua giờ">—</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="tl-slot-static" title="Ngoài giờ / Chưa có bảng giá">Đóng</div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Booking Quick Action Dialog -->
+<dialog class="tl-dialog" id="adminBookingDialog" aria-labelledby="abTitle">
+    <div class="tl-dialog-head">
+        <div>
+            <span class="admin-eyebrow">CHI TIẾT PHIẾU ĐẶT SÂN</span>
+            <h3 id="abTitle">Phiếu #0</h3>
+        </div>
+        <button type="button" class="tl-dialog-close" data-close-dialog aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="tl-dialog-body">
+        <div class="tl-info-list">
+            <div><small>Khách hàng</small><strong id="abCustomer">—</strong></div>
+            <div><small>Số điện thoại</small><strong id="abPhone">—</strong></div>
+            <div><small>Sân bóng</small><strong id="abCourt">—</strong></div>
+            <div><small>Khung giờ</small><strong id="abTime">—</strong></div>
+            <div><small>Tiền sân</small><strong id="abAmount" style="color:var(--tl-green)">—</strong></div>
+            <div><small>Trạng thái</small><strong id="abStatus">—</strong></div>
+        </div>
+        <div style="font-size:11px;color:var(--tl-muted)">
+            <strong style="color:var(--tl-text)">Ghi chú:</strong> <span id="abNote">—</span>
+        </div>
+    </div>
+    <div class="tl-dialog-actions" id="abActions">
+        @if (Model.CanStaffOperate)
+        {
+            if (Model.IsStaff)
+            {
+                <form id="abConfirmForm" asp-controller="NhanVien" asp-action="UpdateBookingStatus" method="post" style="margin:0" hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" class="js-ab-id" />
+                    <input type="hidden" name="status" value="Đã xác nhận" />
+                    <button type="submit" class="tl-btn-primary"><i class="bi bi-check-circle"></i> Xác nhận</button>
+                </form>
+                <form id="abCompleteForm" asp-controller="NhanVien" asp-action="UpdateBookingStatus" method="post" style="margin:0" onsubmit="return confirm('Đánh dấu trận đấu đã hoàn tất và lập hóa đơn?')" hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" class="js-ab-id" />
+                    <input type="hidden" name="status" value="Đã hoàn thành" />
+                    <button type="submit" class="tl-btn-primary"><i class="bi bi-check2-all"></i> Hoàn tất</button>
+                </form>
+                <form id="abCancelForm" asp-controller="NhanVien" asp-action="UpdateBookingStatus" method="post" style="margin:0" onsubmit="return confirm('Bạn xác nhận hủy phiếu đặt sân này?')" hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" class="js-ab-id" />
+                    <input type="hidden" name="status" value="Đã hủy" />
+                    <button type="submit" class="tl-btn-danger"><i class="bi bi-x-circle"></i> Hủy phiếu</button>
+                </form>
+            }
+            else
+            {
+                <form id="abConfirmForm" asp-controller="Admin" asp-action="ConfirmBooking" method="post" style="margin:0" hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" class="js-ab-id" />
+                    <button type="submit" class="tl-btn-primary"><i class="bi bi-check-circle"></i> Xác nhận</button>
+                </form>
+                <form id="abCompleteForm" asp-controller="Admin" asp-action="CompleteBooking" method="post" style="margin:0" onsubmit="return confirm('Đánh dấu trận đấu đã hoàn tất và lập hóa đơn?')" hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" class="js-ab-id" />
+                    <button type="submit" class="tl-btn-primary"><i class="bi bi-check2-all"></i> Hoàn tất</button>
+                </form>
+                <form id="abCancelForm" asp-controller="Admin" asp-action="CancelBooking" method="post" style="margin:0" onsubmit="return confirm('Bạn xác nhận hủy phiếu đặt sân này?')" hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" class="js-ab-id" />
+                    <button type="submit" class="tl-btn-danger"><i class="bi bi-x-circle"></i> Hủy phiếu</button>
+                </form>
+            }
+        }
+        <button type="button" class="tl-btn-secondary" data-close-dialog>Đóng</button>
+    </div>
+</dialog>
+
+@section Scripts {
+<script>
+(() => {
+    const dialog = document.getElementById('adminBookingDialog');
+    if (!dialog) return;
+
+    const title = document.getElementById('abTitle');
+    const customer = document.getElementById('abCustomer');
+    const phone = document.getElementById('abPhone');
+    const court = document.getElementById('abCourt');
+    const time = document.getElementById('abTime');
+    const amount = document.getElementById('abAmount');
+    const statusEl = document.getElementById('abStatus');
+    const note = document.getElementById('abNote');
+    const confirmForm = document.getElementById('abConfirmForm');
+    const completeForm = document.getElementById('abCompleteForm');
+    const cancelForm = document.getElementById('abCancelForm');
+
+    document.querySelectorAll('.js-admin-booking').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            const st = btn.dataset.status || '';
+            const paid = btn.dataset.paid === 'true';
+
+            title.textContent = `Phiếu #${id}`;
+            customer.textContent = btn.dataset.customer || '—';
+            phone.textContent = btn.dataset.phone || '—';
+            court.textContent = btn.dataset.court || '—';
+            time.textContent = btn.dataset.time || '—';
+            amount.textContent = btn.dataset.amount || '—';
+            statusEl.textContent = st + (paid ? ' · Đã thanh toán' : '');
+            note.textContent = btn.dataset.note || '—';
+
+            dialog.querySelectorAll('.js-ab-id').forEach(input => input.value = id);
+            if (confirmForm) confirmForm.hidden = st !== 'Chờ xác nhận';
+            if (completeForm) completeForm.hidden = st !== 'Đã xác nhận';
+            if (cancelForm) cancelForm.hidden = !(st === 'Chờ xác nhận' || (st === 'Đã xác nhận' && !paid));
+
+            dialog.showModal();
+        });
+    });
+
+    dialog.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+})();
+</script>
+}

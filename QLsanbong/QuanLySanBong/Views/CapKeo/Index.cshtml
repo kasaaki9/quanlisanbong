@@ -1,0 +1,383 @@
+@model QuanLySanBong.ViewModels.CapKeoIndexViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Tìm đối · Cáp kèo";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var bookingsJson = JsonSerializer.Serialize(Model.MyUpcomingBookings, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/capkeo.css" asp-append-version="true" />
+}
+
+<section class="ck-page">
+    <!-- Hero -->
+    <div class="ck-hero">
+        <div>
+            <span class="eyebrow">CỘNG ĐỒNG SÂN PHỦI 90</span>
+            <h1>Tìm đối · Cáp kèo giao hữu</h1>
+            <p>Đã có sân nhưng thiếu đối thủ? Đăng tin tìm đối ngay hoặc lướt bảng kèo dưới đây để bắt kèo phù hợp trình độ và khung giờ của đội bạn.</p>
+            <div class="ck-hero-stats">
+                <span class="ck-stat-chip"><i class="bi bi-fire"></i> <strong>@Model.OpenCount</strong> kèo đang tìm đối</span>
+                <span class="ck-stat-chip"><i class="bi bi-calendar-event"></i> <strong>@Model.TodayCount</strong> kèo hôm nay</span>
+                <span class="ck-stat-chip"><i class="bi bi-handshake"></i> <strong>@Model.MatchedCount</strong> kèo đã chốt</span>
+            </div>
+        </div>
+        <div>
+            @if (isAuthenticated)
+            {
+                <button type="button" class="button button-primary" id="openCreateKeoBtn">
+                    <i class="bi bi-plus-circle-fill"></i> Đăng tin tìm đối
+                </button>
+            }
+            else
+            {
+                <a class="button button-primary" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">
+                    <i class="bi bi-box-arrow-in-right"></i> Đăng nhập để đăng kèo
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (TempData["CapKeoSuccess"] is string successMsg)
+    {
+        <div class="ck-alert success" role="status"><i class="bi bi-check-circle-fill"></i> @successMsg</div>
+    }
+    @if (TempData["CapKeoError"] is string errorMsg)
+    {
+        <div class="ck-alert error" role="alert"><i class="bi bi-exclamation-circle-fill"></i> @errorMsg</div>
+    }
+
+    <!-- Toolbar: Tabs + Filters -->
+    <div class="ck-toolbar">
+        <div class="ck-tabs">
+            <a class="ck-tab @(Model.Tab == "open" ? "is-active" : "")"
+               asp-controller="CapKeo" asp-action="Index" asp-route-tab="open" asp-route-soNguoi="@Model.SoNguoi" asp-route-trinhDo="@Model.TrinhDo">
+                <i class="bi bi-search-heart"></i> Đang tìm đối (@Model.OpenCount)
+            </a>
+            <a class="ck-tab @(Model.Tab == "matched" ? "is-active" : "")"
+               asp-controller="CapKeo" asp-action="Index" asp-route-tab="matched" asp-route-soNguoi="@Model.SoNguoi" asp-route-trinhDo="@Model.TrinhDo">
+                <i class="bi bi-check2-circle"></i> Đã chốt kèo (@Model.MatchedCount)
+            </a>
+            @if (isAuthenticated)
+            {
+                <a class="ck-tab @(Model.Tab == "mine" ? "is-active" : "")"
+                   asp-controller="CapKeo" asp-action="Index" asp-route-tab="mine">
+                    <i class="bi bi-person-check"></i> Kèo của tôi
+                </a>
+            }
+        </div>
+
+        <form asp-controller="CapKeo" asp-action="Index" method="get" class="ck-filters">
+            <input type="hidden" name="tab" value="@Model.Tab" />
+            <select name="soNguoi" class="ck-select" onchange="this.form.submit()" aria-label="Loại sân">
+                <option value="">Tất cả loại sân</option>
+                <option value="5" selected="@(Model.SoNguoi == 5)">Sân 5 người</option>
+                <option value="7" selected="@(Model.SoNguoi == 7)">Sân 7 người</option>
+                <option value="11" selected="@(Model.SoNguoi == 11)">Sân 11 người</option>
+            </select>
+            <select name="trinhDo" class="ck-select" onchange="this.form.submit()" aria-label="Trình độ">
+                <option value="">Mọi trình độ</option>
+                <option value="Vui vẻ" selected="@(Model.TrinhDo == "Vui vẻ")">Vui vẻ</option>
+                <option value="Trung bình" selected="@(Model.TrinhDo == "Trung bình")">Trung bình</option>
+                <option value="Khá - Căng" selected="@(Model.TrinhDo == "Khá - Căng")">Khá - Căng</option>
+            </select>
+            <input type="search" name="tuKhoa" value="@Model.TuKhoa" class="ck-input" placeholder="Tìm đội, tên sân..." />
+            <button type="submit" class="button button-small">Lọc</button>
+        </form>
+    </div>
+
+    <!-- Match Cards -->
+    @if (Model.Keos.Count == 0)
+    {
+        <div class="ck-empty">
+            <i class="bi bi-dribbble"></i>
+            <strong>Chưa có kèo đấu nào phù hợp</strong>
+            <p style="margin:6px 0 14px;font-size:12px">Hãy là đội đầu tiên đăng tin tìm đối hoặc đổi bộ lọc tìm kiếm!</p>
+            @if (isAuthenticated)
+            {
+                <button type="button" class="button button-small" onclick="document.getElementById('openCreateKeoBtn')?.click()">
+                    <i class="bi bi-plus-lg"></i> Đăng tin tìm đối ngay
+                </button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="ck-grid">
+            @foreach (var keo in Model.Keos)
+            {
+                var levelClass = keo.TrinhDo == "Vui vẻ" ? "level-easy" : keo.TrinhDo == "Khá - Căng" ? "level-hard" : "level-mid";
+                var isHost = Model.CurrentUserId.HasValue && Model.CurrentUserId.Value == keo.MaNguoiDang;
+                var isGuest = Model.CurrentUserId.HasValue && Model.CurrentUserId.Value == keo.MaNguoiNhan;
+                var isOpen = keo.TrangThai == "Đang tìm đối";
+
+                <article class="ck-card">
+                    <div class="ck-card-top">
+                        <div class="ck-badges">
+                            <span class="ck-badge size"><i class="bi bi-people-fill"></i> Sân @keo.SoNguoi</span>
+                            <span class="ck-badge @levelClass"><i class="bi bi-lightning-fill"></i> @keo.TrinhDo</span>
+                            @if (keo.MaPhieuDatSan.HasValue)
+                            {
+                                <span class="ck-badge size" title="Đã gắn với phiếu đặt sân #@keo.MaPhieuDatSan"><i class="bi bi-patch-check-fill"></i> Đã có sân</span>
+                            }
+                        </div>
+                        <span class="ck-status @(isOpen ? "open" : "matched")">@keo.TrangThai</span>
+                    </div>
+
+                    <div class="ck-card-body">
+                        <div class="ck-versus">
+                            <div class="ck-team">
+                                <small>Đội chủ kèo</small>
+                                <strong title="@keo.TenDoiChu">@keo.TenDoiChu</strong>
+                            </div>
+                            <span class="ck-vs-pill">VS</span>
+                            <div class="ck-team guest @(string.IsNullOrWhiteSpace(keo.TenDoiKhach) ? "waiting" : "")">
+                                <small>Đội nhận kèo</small>
+                                <strong title="@(keo.TenDoiKhach ?? "Đang chờ đối thủ")">@(keo.TenDoiKhach ?? "Đang chờ đối...")</strong>
+                            </div>
+                        </div>
+
+                        <div class="ck-meta-grid">
+                            <div class="ck-meta-item"><i class="bi bi-calendar3"></i><span>@keo.NgayThiDau.ToString("dd/MM/yyyy") · @keo.GioBatDau.ToString(@"hh\:mm")–@keo.GioKetThuc.ToString(@"hh\:mm")</span></div>
+                            <div class="ck-meta-item"><i class="bi bi-cash-coin"></i><span>@keo.TiLeChiaTien</span></div>
+                            <div class="ck-meta-item"><i class="bi bi-dribbble"></i><span>@keo.TenSan</span></div>
+                            <div class="ck-meta-item"><i class="bi bi-geo-alt"></i><span title="@keo.DiaChiSan">@keo.DiaChiSan</span></div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(keo.MoTa))
+                        {
+                            <p class="ck-note"><i class="bi bi-chat-left-quote me-1" style="color:var(--green)"></i> @keo.MoTa</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(keo.GhiChuNhanKeo) && (isHost || isGuest))
+                        {
+                            <p class="ck-note"><strong style="color:var(--text)">Lời nhắn đội khách:</strong> @keo.GhiChuNhanKeo</p>
+                        }
+                    </div>
+
+                    <div class="ck-card-foot">
+                        <div class="ck-contact">
+                            @if (isHost && !string.IsNullOrWhiteSpace(keo.SoDienThoaiKhach))
+                            {
+                                <span>SĐT đối thủ: <strong>@keo.SoDienThoaiKhach</strong></span>
+                            }
+                            else
+                            {
+                                <span>Liên hệ: <strong>@keo.SoDienThoaiLienHe</strong></span>
+                            }
+                        </div>
+
+                        <div class="ck-actions">
+                            @if (isOpen && !keo.DaQuaGio)
+                            {
+                                if (isHost)
+                                {
+                                    <form asp-controller="CapKeo" asp-action="HuyKeo" method="post" style="margin:0" onsubmit="return confirm('Hủy kèo tìm đối này?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maKeo" value="@keo.MaKeo" />
+                                        <button type="submit" class="ck-btn-danger"><i class="bi bi-x-circle"></i> Hủy kèo</button>
+                                    </form>
+                                }
+                                else if (isAuthenticated)
+                                {
+                                    <button type="button"
+                                            class="button button-small js-accept-keo"
+                                            data-id="@keo.MaKeo"
+                                            data-host="@keo.TenDoiChu"
+                                            data-info="@keo.TenSan · @keo.NgayThiDau.ToString("dd/MM/yyyy") (@keo.GioBatDau.ToString(@"hh\:mm")–@keo.GioKetThuc.ToString(@"hh\:mm"))">
+                                        <i class="bi bi-hand-thumbs-up-fill"></i> Nhận kèo ngay
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a class="button button-small" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">
+                                        Đăng nhập để nhận
+                                    </a>
+                                }
+                            }
+                            else if (keo.TrangThai == "Đã chốt kèo" && !keo.DaQuaGio)
+                            {
+                                if (isHost)
+                                {
+                                    <form asp-controller="CapKeo" asp-action="HuyKeo" method="post" style="margin:0" onsubmit="return confirm('Kèo đã chốt, bạn chắc chắn muốn hủy?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maKeo" value="@keo.MaKeo" />
+                                        <button type="submit" class="ck-btn-danger">Hủy kèo</button>
+                                    </form>
+                                }
+                                else if (isGuest)
+                                {
+                                    <form asp-controller="CapKeo" asp-action="HuyNhanKeo" method="post" style="margin:0" onsubmit="return confirm('Rút khỏi kèo này để chủ kèo tìm đối mới?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maKeo" value="@keo.MaKeo" />
+                                        <button type="submit" class="ck-btn-danger">Rút kèo</button>
+                                    </form>
+                                }
+                            }
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@if (isAuthenticated)
+{
+    <!-- Create Match Dialog -->
+    <dialog class="ck-dialog" id="createKeoDialog" aria-labelledby="ckCreateTitle">
+        <div class="ck-dialog-head">
+            <div>
+                <span class="eyebrow">ĐĂNG KÈO MỚI</span>
+                <h3 id="ckCreateTitle">Tạo tin tìm đối giao hữu</h3>
+            </div>
+            <button type="button" class="ck-dialog-close" data-close-dialog aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form asp-controller="CapKeo" asp-action="TaoKeo" method="post">
+            @Html.AntiForgeryToken()
+            <div class="ck-form-grid">
+                @if (Model.MyUpcomingBookings.Count > 0)
+                {
+                    <div class="ck-field wide">
+                        <label for="ckBookingSelect">Gắn với phiếu đặt sân của bạn (tùy chọn — tự điền sân &amp; giờ)</label>
+                        <select id="ckBookingSelect" name="MaPhieuDatSan">
+                            <option value="">-- Không gắn phiếu (chọn sân &amp; giờ thủ công) --</option>
+                            @foreach (var b in Model.MyUpcomingBookings)
+                            {
+                                <option value="@b.MaPhieu">@b.Label</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="ck-field">
+                    <label for="ckHostName">Tên đội của bạn *</label>
+                    <input id="ckHostName" name="TenDoiChu" value="@Model.DefaultHostName" maxlength="100" required placeholder="VD: FC Anh Em 90" />
+                </div>
+                <div class="ck-field">
+                    <label for="ckHostPhone">Số điện thoại liên hệ *</label>
+                    <input id="ckHostPhone" name="SoDienThoaiLienHe" value="@Model.DefaultHostPhone" maxlength="20" required placeholder="VD: 0909xxxxxx" />
+                </div>
+                <div class="ck-field wide">
+                    <label for="ckSan">Sân thi đấu *</label>
+                    <select id="ckSan" name="MaSan" asp-items="Model.SanOptions" required>
+                        <option value="">-- Chọn sân --</option>
+                    </select>
+                </div>
+                <div class="ck-field">
+                    <label for="ckDate">Ngày thi đấu *</label>
+                    <input id="ckDate" name="NgayThiDau" type="date" min="@BookingAvailabilityService.BusinessToday.ToString("yyyy-MM-dd")" value="@BookingAvailabilityService.BusinessToday.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="ck-field">
+                    <label for="ckLevel">Trình độ đội *</label>
+                    <select id="ckLevel" name="TrinhDo" required>
+                        <option value="Vui vẻ">Vui vẻ (mềm, rèn sức khỏe)</option>
+                        <option value="Trung bình" selected>Trung bình (phủi phong trào)</option>
+                        <option value="Khá - Căng">Khá - Căng (đá nhiệt)</option>
+                    </select>
+                </div>
+                <div class="ck-field">
+                    <label for="ckStart">Giờ bắt đầu *</label>
+                    <input id="ckStart" name="GioBatDau" type="time" value="18:30" required />
+                </div>
+                <div class="ck-field">
+                    <label for="ckEnd">Giờ kết thúc *</label>
+                    <input id="ckEnd" name="GioKetThuc" type="time" value="19:30" required />
+                </div>
+                <div class="ck-field wide">
+                    <label for="ckSplit">Tỷ lệ chia tiền sân *</label>
+                    <select id="ckSplit" name="TiLeChiaTien" required>
+                        <option value="Chia đôi 50-50" selected>Chia đôi 50-50</option>
+                        <option value="Thua chịu 70-30">Thua chịu 70-30</option>
+                        <option value="Đội chủ bao sân">Đội chủ bao sân (giao lưu)</option>
+                        <option value="Thỏa thuận">Thỏa thuận trực tiếp</option>
+                    </select>
+                </div>
+                <div class="ck-field wide">
+                    <label for="ckNote">Ghi chú thêm (màu áo, yêu cầu fair-play...)</label>
+                    <textarea id="ckNote" name="MoTa" rows="2" maxlength="500" placeholder="VD: Đội mặc áo xanh, đá vui vẻ tránh vào bóng nguy hiểm."></textarea>
+                </div>
+            </div>
+            <div class="ck-dialog-foot">
+                <button type="button" class="button-secondary" data-close-dialog style="border:1px solid var(--line);cursor:pointer">Hủy</button>
+                <button type="submit" class="button button-small"><i class="bi bi-send-fill"></i> Đăng kèo ngay</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Accept Match Dialog -->
+    <dialog class="ck-dialog" id="acceptKeoDialog" aria-labelledby="ckAcceptTitle">
+        <div class="ck-dialog-head">
+            <div>
+                <span class="eyebrow">CHỐT KÈO GIAO HỮU</span>
+                <h3 id="ckAcceptTitle">Nhận kèo</h3>
+            </div>
+            <button type="button" class="ck-dialog-close" data-close-dialog aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form asp-controller="CapKeo" asp-action="NhanKeo" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="MaKeo" id="akMaKeo" />
+            <div class="ck-form-grid">
+                <div class="ck-field wide">
+                    <div class="ck-note" id="akSummary" style="margin:0"></div>
+                </div>
+                <div class="ck-field">
+                    <label for="akTeam">Tên đội của bạn *</label>
+                    <input id="akTeam" name="TenDoiKhach" value="@Model.DefaultHostName" maxlength="100" required placeholder="VD: FC Chiến Binh" />
+                </div>
+                <div class="ck-field">
+                    <label for="akPhone">Số điện thoại liên hệ *</label>
+                    <input id="akPhone" name="SoDienThoaiKhach" value="@Model.DefaultHostPhone" maxlength="20" required placeholder="VD: 0912xxxxxx" />
+                </div>
+                <div class="ck-field wide">
+                    <label for="akNote">Lời nhắn cho đội chủ (tùy chọn)</label>
+                    <textarea id="akNote" name="GhiChuNhanKeo" rows="2" maxlength="300" placeholder="VD: Đội mình mặc áo trắng, có mặt trước 15 phút nhé!"></textarea>
+                </div>
+            </div>
+            <div class="ck-dialog-foot">
+                <button type="button" class="button-secondary" data-close-dialog style="border:1px solid var(--line);cursor:pointer">Hủy</button>
+                <button type="submit" class="button button-small"><i class="bi bi-check-circle-fill"></i> Xác nhận nhận kèo</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const createDialog = document.getElementById('createKeoDialog');
+    const acceptDialog = document.getElementById('acceptKeoDialog');
+    const myBookings = @Html.Raw(bookingsJson);
+
+    document.getElementById('openCreateKeoBtn')?.addEventListener('click', () => createDialog?.showModal());
+
+    const bookingSelect = document.getElementById('ckBookingSelect');
+    if (bookingSelect) {
+        bookingSelect.addEventListener('change', () => {
+            const found = myBookings.find(b => String(b.maPhieu) === bookingSelect.value);
+            if (!found) return;
+            document.getElementById('ckSan').value = String(found.maSan);
+            document.getElementById('ckDate').value = found.ngay;
+            document.getElementById('ckStart').value = found.gioBatDau;
+            document.getElementById('ckEnd').value = found.gioKetThuc;
+        });
+    }
+
+    document.querySelectorAll('.js-accept-keo').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (!acceptDialog) return;
+            document.getElementById('akMaKeo').value = btn.dataset.id;
+            document.getElementById('ckAcceptTitle').textContent = `Nhận kèo với ${btn.dataset.host}`;
+            document.getElementById('akSummary').textContent = `Trận đấu: ${btn.dataset.info}. Sau khi xác nhận, hệ thống sẽ gửi thông báo kèm SĐT liên hệ cho cả 2 đội trưởng.`;
+            acceptDialog.showModal();
+        });
+    });
+
+    [createDialog, acceptDialog].forEach(dlg => {
+        if (!dlg) return;
+        dlg.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => dlg.close()));
+        dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    });
+})();
+</script>
+}

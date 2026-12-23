@@ -80,11 +80,19 @@
                                 }
                                 else if (currentStatus == "Đã xác nhận")
                                 {
-                                    <form asp-controller="NhanVien" asp-action="UpdateBookingStatus" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Đánh dấu trận đấu đã hoàn tất?')">
+                                    <form asp-controller="NhanVien" asp-action="UpdateBookingStatus" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Đánh dấu trận đấu đã hoàn tất và lập hóa đơn?')">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="status" value="Đã hoàn thành" />
                                         <button class="module-action-invoice" type="submit" title="Hoàn tất trận đấu"><i class="bi bi-check2-all"></i><span>Hoàn tất</span></button>
                                     </form>
+                                    @if (invoiceStatus != "Đã thanh toán")
+                                    {
+                                        <form asp-controller="NhanVien" asp-action="UpdateBookingStatus" asp-route-id="@row.Key" method="post" onsubmit="return confirm('Hủy phiếu đã xác nhận này?')">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="status" value="Đã hủy" />
+                                            <button class="module-action-cancel" type="submit" title="Hủy phiếu"><i class="bi bi-x-circle"></i><span>Hủy</span></button>
+                                        </form>
+                                    }
                                 }
                             }
                             @if (canManage && Model.Id == "phieu-dat-san" && currentStatus == "Chờ xác nhận")

@@ -20,6 +20,8 @@
     <Content Update="appsettings.Local.json"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="Never" />
+    <Content Update="Data\vietnam-wards-v2.json"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

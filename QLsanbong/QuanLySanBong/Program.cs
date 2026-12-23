@@ -25,6 +25,7 @@ if (string.IsNullOrWhiteSpace(defaultConnection))
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<AdminAiAnalyticsService>();
 builder.Services.AddScoped<BookingAvailabilityService>();
+builder.Services.AddScoped<TimelineService>();
 builder.Services.AddHttpClient<PayOSPaymentService>();
 builder.Services.AddSingleton<SePayPaymentService>();
 builder.Services.AddSingleton<BookingAutomationMonitor>();

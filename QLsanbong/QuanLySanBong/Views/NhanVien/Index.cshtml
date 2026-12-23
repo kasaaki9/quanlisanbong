@@ -31,6 +31,7 @@
         </article>
         <article class="panel staff-shortcuts-panel"><div class="panel-heading"><div><span class="admin-eyebrow">THAO TÁC NHANH</span><h2>Công việc thường dùng</h2></div></div>
             <div class="staff-quick-links">
+                <a asp-controller="Admin" asp-action="LichSan"><i class="bi bi-calendar3-week"></i><span><strong>Lịch sân trực quan</strong><small>Xem giờ trống và bấm đặt nhanh</small></span><i class="bi bi-arrow-up-right"></i></a>
                 <a asp-controller="ChamCong" asp-action="Index"><i class="bi bi-clock-history"></i><span><strong>Chấm công</strong><small>Vào ca, tan ca và xem tăng ca</small></span><i class="bi bi-arrow-up-right"></i></a>
                 <a asp-controller="Admin" asp-action="Module" asp-route-id="phieu-dat-san"><i class="bi bi-calendar2-check"></i><span><strong>Phiếu đặt sân</strong><small>@Model.PendingBookings phiếu chờ xác nhận</small></span><i class="bi bi-arrow-up-right"></i></a>
                 <a asp-controller="Admin" asp-action="Module" asp-route-id="khach-hang"><i class="bi bi-people"></i><span><strong>Khách hàng</strong><small>Tra cứu hồ sơ và liên hệ</small></span><i class="bi bi-arrow-up-right"></i></a>

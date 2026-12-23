@@ -31,7 +31,7 @@
                 </div>
                 <div class="admin-create-field">
                     <label asp-for="NgayDat">Ngày đặt *</label>
-                    <input asp-for="NgayDat" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    <input asp-for="NgayDat" type="date" min="@QuanLySanBong.Services.BookingAvailabilityService.BusinessToday.ToString("yyyy-MM-dd")" max="@QuanLySanBong.Services.BookingAvailabilityService.BusinessMaxBookingDate.ToString("yyyy-MM-dd")" required />
                 </div>
                 <div class="admin-create-field">
                     <label asp-for="GioBatDau">Giờ bắt đầu *</label>
@@ -40,7 +40,7 @@
                 <div class="admin-create-field">
                     <label asp-for="GioKetThuc">Giờ kết thúc *</label>
                     <input asp-for="GioKetThuc" type="time" step="60" required />
-                    <small>Mỗi lượt đặt kéo dài 90 phút.</small>
+                    <small>Thời lượng từ 30 đến 90 phút, theo bước 15 phút.</small>
                 </div>
                 <div class="admin-create-field wide">
                     <label asp-for="GhiChu">Ghi chú</label>

@@ -1,0 +1,277 @@
+@model QuanLySanBong.ViewModels.TimelinePageViewModel
+@using System.Globalization
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Lịch sân trực quan";
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var jsonOpts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/timeline.css" asp-append-version="true" />
+}
+
+<section class="tl-page">
+    <div class="tl-header">
+        <div>
+            <span class="eyebrow">LỊCH SÂN TRỰC QUAN</span>
+            <h1>Xem giờ trống &amp; bấm đặt ngay</h1>
+            <p>Nhìn nhanh toàn bộ sân theo khung 30 phút. Nhấn vào ô màu xanh để chọn thời lượng và đặt sân tức thì.</p>
+        </div>
+        <a class="button button-small" asp-controller="SanBong" asp-action="Index">
+            <i class="bi bi-grid-3x3-gap"></i> Xem dạng danh sách
+        </a>
+    </div>
+
+    <!-- Toolbar: 7-day quick strip + filters -->
+    <div class="tl-toolbar">
+        <div class="tl-date-strip" aria-label="Chọn nhanh ngày chơi">
+            @for (var offset = 0; offset <= BookingAvailabilityService.MaxAdvanceBookingDays; offset++)
+            {
+                var d = Model.NgayToiThieu.AddDays(offset);
+                var isSelected = d.Date == Model.NgayChon.Date;
+                var dayLabel = offset == 0 ? "Hôm nay" : offset == 1 ? "Ngày mai" : d.ToString("ddd", vi);
+                <a class="tl-date-pill @(isSelected ? "is-active" : "")"
+                   asp-controller="SanBong"
+                   asp-action="LichSan"
+                   asp-route-ngay="@d.ToString("yyyy-MM-dd")"
+                   asp-route-soNguoi="@Model.SoNguoi"
+                   asp-route-diaDiem="@Model.DiaDiem">
+                    <small>@dayLabel</small>
+                    <strong>@d.ToString("dd/MM")</strong>
+                </a>
+            }
+        </div>
+
+        <form asp-controller="SanBong" asp-action="LichSan" method="get" class="tl-filters">
+            <input type="hidden" name="ngay" value="@Model.NgayChon.ToString("yyyy-MM-dd")" />
+            <select name="soNguoi" class="tl-select" onchange="this.form.submit()" aria-label="Lọc theo loại sân">
+                <option value="">Tất cả loại sân</option>
+                <option value="5" selected="@(Model.SoNguoi == 5)">Sân 5 người</option>
+                <option value="7" selected="@(Model.SoNguoi == 7)">Sân 7 người</option>
+                <option value="11" selected="@(Model.SoNguoi == 11)">Sân 11 người</option>
+            </select>
+            <select name="diaDiem" class="tl-select" onchange="this.form.submit()" aria-label="Lọc theo khu vực">
+                <option value="">Tất cả khu vực</option>
+                @foreach (var province in Model.DiaDiemOptions)
+                {
+                    <option value="@province" selected="@(string.Equals(Model.DiaDiem, province, StringComparison.OrdinalIgnoreCase))">@province</option>
+                }
+            </select>
+        </form>
+    </div>
+
+    <!-- Legend -->
+    <div class="tl-legend">
+        <span class="tl-legend-item"><i class="tl-dot available"></i> Còn trống (bấm để đặt)</span>
+        <span class="tl-legend-item"><i class="tl-dot pending"></i> Đang chờ xác nhận</span>
+        <span class="tl-legend-item"><i class="tl-dot confirmed"></i> Đã có người đặt</span>
+        <span class="tl-legend-item"><i class="tl-dot completed"></i> Đã hoàn thành</span>
+        <span class="tl-legend-item"><i class="tl-dot past"></i> Đã qua / Quá sát giờ (&lt;1 tiếng)</span>
+    </div>
+
+    <!-- Grid -->
+    <div class="tl-grid-shell">
+        @if (Model.Courts.Count == 0)
+        {
+            <div class="tl-empty">
+                <i class="bi bi-calendar-x"></i>
+                <strong>Không tìm thấy sân phù hợp với bộ lọc hiện tại</strong>
+                <p>Hãy thử chọn loại sân hoặc khu vực khác.</p>
+            </div>
+        }
+        else
+        {
+            <div class="tl-scroll">
+                <table class="tl-table" aria-label="Lịch sân ngày @Model.NgayChon.ToString("dd/MM/yyyy")">
+                    <thead>
+                        <tr>
+                            <th class="tl-court-col">Sân bóng (@Model.Courts.Count)</th>
+                            @foreach (var slot in Model.TimeSlots)
+                            {
+                                <th>@slot.ToString(@"hh\:mm")</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var court in Model.Courts)
+                        {
+                            <tr>
+                                <td class="tl-court-col">
+                                    <a class="tl-court-name" asp-controller="SanBong" asp-action="ChiTiet" asp-route-id="@court.MaSan" asp-route-ngay="@Model.NgayChon.ToString("yyyy-MM-dd")">@court.TenSan</a>
+                                    <div class="tl-court-meta">
+                                        <span class="tl-size-badge">@court.SoNguoi người</span>
+                                        <span>@(court.GiaTu.HasValue ? MoneyFormat.Vnd(court.GiaTu.Value) + "đ/h" : "Liên hệ")</span>
+                                    </div>
+                                </td>
+                                @foreach (var cell in court.Cells)
+                                {
+                                    if (cell.HiddenBySpan) { continue; }
+                                    <td class="tl-cell" colspan="@(cell.ColSpan > 1 ? cell.ColSpan : null)">
+                                        @if (cell.State == "available")
+                                        {
+                                            var optionsJson = JsonSerializer.Serialize(cell.DurationOptions, jsonOpts);
+                                            <button type="button"
+                                                    class="tl-slot-btn is-available js-customer-slot"
+                                                    data-court-id="@court.MaSan"
+                                                    data-court-name="@court.TenSan"
+                                                    data-court-size="@court.SoNguoi"
+                                                    data-date="@Model.NgayChon.ToString("yyyy-MM-dd")"
+                                                    data-date-label="@Model.NgayChon.ToString("dd/MM/yyyy")"
+                                                    data-start="@cell.BatDau.ToString(@"hh\:mm")"
+                                                    data-durations='@Html.Raw(optionsJson)'
+                                                    title="Đặt @court.TenSan từ @cell.BatDau.ToString(@"hh\:mm")">
+                                                <strong>Trống</strong>
+                                                @if (cell.GiaGio.HasValue)
+                                                {
+                                                    <small>@((cell.GiaGio.Value / 1000m).ToString("0"))k/h</small>
+                                                }
+                                            </button>
+                                        }
+                                        else if (cell.State is "pending" or "confirmed" or "completed")
+                                        {
+                                            var css = cell.State == "pending" ? "is-pending" : cell.State == "completed" ? "is-completed" : "is-confirmed";
+                                            var label = cell.State == "pending" ? "Chờ xác nhận" : cell.State == "completed" ? "Hoàn tất" : "Đã đặt";
+                                            <div class="tl-slot-btn @css is-booking-block" style="cursor:default">
+                                                <span class="tl-booking-title">@label</span>
+                                                <span class="tl-booking-sub">@cell.BookingStart?.ToString(@"hh\:mm")–@cell.BookingEnd?.ToString(@"hh\:mm")</span>
+                                            </div>
+                                        }
+                                        else if (cell.State == "too-soon")
+                                        {
+                                            <div class="tl-slot-static is-too-soon" title="Cần đặt trước ít nhất 1 tiếng">&lt;1h</div>
+                                        }
+                                        else if (cell.State == "past")
+                                        {
+                                            <div class="tl-slot-static" title="Khung giờ đã qua">—</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="tl-slot-static" title="Ngoài giờ hoạt động">Đóng</div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Quick Booking Dialog -->
+<dialog class="tl-dialog" id="customerBookDialog" aria-labelledby="cbTitle">
+    <div class="tl-dialog-head">
+        <div>
+            <span class="eyebrow">ĐẶT SÂN NHANH</span>
+            <h3 id="cbTitle">Chọn thời lượng đá</h3>
+        </div>
+        <button type="button" class="tl-dialog-close" data-close-dialog aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form asp-controller="SanBong" asp-action="ThanhToan" method="get" id="cbForm">
+        <input type="hidden" name="maSan" id="cbCourtId" />
+        <input type="hidden" name="ngayDat" id="cbDate" />
+        <input type="hidden" name="gioBatDau" id="cbStart" />
+        <input type="hidden" name="gioKetThuc" id="cbEnd" />
+        <div class="tl-dialog-body">
+            <div class="tl-info-list">
+                <div><small>Sân bóng</small><strong id="cbCourtLabel">—</strong></div>
+                <div><small>Ngày chơi</small><strong id="cbDateLabel">—</strong></div>
+                <div><small>Giờ bắt đầu</small><strong id="cbStartLabel">—</strong></div>
+                <div><small>Tạm tính tiền sân</small><strong id="cbPriceLabel" style="color:var(--tl-green)">—</strong></div>
+            </div>
+            <div>
+                <div style="font-size:11px;font-weight:700;margin-bottom:8px;color:var(--tl-muted)">Chọn thời lượng (30 – 90 phút)</div>
+                <div class="tl-duration-grid" id="cbDurationGrid"></div>
+            </div>
+        </div>
+        <div class="tl-dialog-actions">
+            <a class="tl-btn-secondary" id="cbDetailLink" href="#"><i class="bi bi-info-circle"></i> Chi tiết sân</a>
+            <button type="submit" class="tl-btn-primary" id="cbSubmitBtn" disabled>
+                <span>Tiếp tục đặt sân</span> <i class="bi bi-arrow-right"></i>
+            </button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+<script>
+(() => {
+    const dialog = document.getElementById('customerBookDialog');
+    if (!dialog) return;
+
+    const courtIdInput = document.getElementById('cbCourtId');
+    const dateInput = document.getElementById('cbDate');
+    const startInput = document.getElementById('cbStart');
+    const endInput = document.getElementById('cbEnd');
+    const courtLabel = document.getElementById('cbCourtLabel');
+    const dateLabel = document.getElementById('cbDateLabel');
+    const startLabel = document.getElementById('cbStartLabel');
+    const priceLabel = document.getElementById('cbPriceLabel');
+    const durationGrid = document.getElementById('cbDurationGrid');
+    const detailLink = document.getElementById('cbDetailLink');
+    const submitBtn = document.getElementById('cbSubmitBtn');
+    const detailBaseUrl = '@Url.Action("ChiTiet", "SanBong")';
+
+    const formatVnd = n => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' đ';
+
+    function selectDuration(opt, button) {
+        durationGrid.querySelectorAll('.tl-dur-btn').forEach(b => b.classList.remove('is-selected'));
+        button.classList.add('is-selected');
+        endInput.value = opt.gioKetThuc;
+        priceLabel.textContent = formatVnd(opt.tongTien);
+        submitBtn.disabled = false;
+    }
+
+    document.querySelectorAll('.js-customer-slot').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const courtId = btn.dataset.courtId;
+            const courtName = btn.dataset.courtName;
+            const courtSize = btn.dataset.courtSize;
+            const date = btn.dataset.date;
+            const dLabel = btn.dataset.dateLabel;
+            const start = btn.dataset.start;
+            const durations = JSON.parse(btn.dataset.durations || '[]');
+
+            courtIdInput.value = courtId;
+            dateInput.value = date;
+            startInput.value = start;
+            endInput.value = '';
+            submitBtn.disabled = true;
+
+            courtLabel.textContent = `${courtName} (${courtSize} người)`;
+            dateLabel.textContent = dLabel;
+            startLabel.textContent = start;
+            priceLabel.textContent = 'Chọn thời lượng';
+            detailLink.href = `${detailBaseUrl}/${courtId}?ngay=${encodeURIComponent(date)}`;
+
+            durationGrid.replaceChildren();
+            let preferredBtn = null;
+            let preferredOpt = null;
+            durations.forEach(opt => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'tl-dur-btn';
+                b.disabled = !opt.khaDung;
+                b.innerHTML = `<strong>${opt.phut} phút</strong><small>${opt.khaDung ? formatVnd(opt.tongTien) : 'Không khả dụng'}</small>`;
+                if (opt.khaDung) {
+                    b.addEventListener('click', () => selectDuration(opt, b));
+                    if (!preferredOpt || opt.phut === 60) {
+                        preferredOpt = opt;
+                        preferredBtn = b;
+                    }
+                }
+                durationGrid.appendChild(b);
+            });
+            if (preferredOpt && preferredBtn) selectDuration(preferredOpt, preferredBtn);
+
+            dialog.showModal();
+        });
+    });
+
+    dialog.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+})();
+</script>
+}

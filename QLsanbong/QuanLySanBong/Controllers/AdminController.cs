@@ -19,13 +19,19 @@ public partial class AdminController : Controller
 {
     private readonly AppDbContext _db;
     private readonly BookingAvailabilityService _availability;
-    private static readonly HttpClient AdministrativeApiClient = new()
-    {
-        Timeout = TimeSpan.FromSeconds(15)
-    };
+    private static readonly HttpClient AdministrativeApiClient = CreateAdministrativeApiClient();
+    private static readonly JsonSerializerOptions AdministrativeJsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly SemaphoreSlim AdministrativeApiLock = new(1, 1);
     private static List<AdministrativeProvince>? CachedAdministrativeDivisions;
     private static DateTime AdministrativeDivisionsExpireAtUtc;
+
+    private static HttpClient CreateAdministrativeApiClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("QuanLySanBong/1.0");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        return client;
+    }
 
     private sealed class AdministrativeProvince
     {
@@ -54,6 +60,47 @@ public partial class AdminController : Controller
     {
         TempData["AdminError"] = "Không thể sửa vai trò tại đây.";
         return RedirectToAction(nameof(Module), new { id = "vai-tro" });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> LichSan(
+        DateTime? ngay,
+        int? soNguoi,
+        [FromServices] TimelineService timelineService,
+        CancellationToken cancellationToken)
+    {
+        var isStaff = User.IsInRole("Nhân viên") || User.IsInRole("Nhân viên thu ngân");
+        var accountId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : 0;
+        var account = isStaff ? await _db.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(x => x.MaNguoiDung == accountId, cancellationToken) : null;
+        NhanVien? employee = null;
+        if (account != null)
+            employee = await EmployeeAccountLinkService.FindForAccountAsync(_db, account);
+
+        if (isStaff && (account == null || !account.TrangThai || employee is { TrangThai: false }))
+        {
+            await HttpContext.SignOutAsync("Cookies");
+            return RedirectToAction("Login", "Account");
+        }
+
+        var canStaffOperate = !isStaff || employee is { TrangThai: true };
+        var model = await timelineService.BuildAsync(
+            ngay, soNguoi, diaDiem: null, isAdminView: true, isStaff: isStaff, canStaffOperate: canStaffOperate, cancellationToken: cancellationToken);
+
+        await SetSidebarCounts();
+        if (isStaff)
+        {
+            var today = DateTime.Today;
+            var tomorrow = today.AddDays(1);
+            var currentTime = DateTime.Now.TimeOfDay;
+            ViewBag.ScheduleCount = employee == null ? 0 : await _db.LichLams.CountAsync(x =>
+                x.MaNhanVien == employee.MaNhanVien && x.TrangThai && (x.NgayLam >= tomorrow ||
+                (x.NgayLam >= today && x.NgayLam < tomorrow && (x.CaLamViec == null || x.CaLamViec.ThoiGianKetThuc > currentTime))), cancellationToken);
+            ViewBag.NotificationCount = await _db.ThongBaos.CountAsync(x => x.MaNguoiDung == accountId, cancellationToken);
+        }
+
+        ViewBag.ActiveModule = "lich-san";
+        ViewData["Title"] = "Lịch sân trực quan";
+        return View(model);
     }
 
     [HttpGet]
@@ -129,7 +176,8 @@ public partial class AdminController : Controller
 
         try
         {
-            var divisions = await GetCurrentAdministrativeDivisionsAsync(cancellationToken);
+            var env = HttpContext.RequestServices.GetService<IWebHostEnvironment>();
+            var divisions = await GetCurrentAdministrativeDivisionsAsync(env?.ContentRootPath, cancellationToken);
             var selectedProvince = divisions.FirstOrDefault(item =>
                 NormalizeProvinceName(item.Name).Equals(NormalizeProvinceName(tinhThanh), StringComparison.OrdinalIgnoreCase));
             if (selectedProvince == null)
@@ -142,13 +190,13 @@ public partial class AdminController : Controller
                 .ToArray();
             return Json(wards);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or IOException)
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
     }
 
-    private static async Task<List<AdministrativeProvince>> GetCurrentAdministrativeDivisionsAsync(CancellationToken cancellationToken)
+    private static async Task<List<AdministrativeProvince>> GetCurrentAdministrativeDivisionsAsync(string? contentRootPath, CancellationToken cancellationToken)
     {
         if (CachedAdministrativeDivisions is { Count: > 0 } && AdministrativeDivisionsExpireAtUtc > DateTime.UtcNow)
             return CachedAdministrativeDivisions;
@@ -159,8 +207,16 @@ public partial class AdminController : Controller
             if (CachedAdministrativeDivisions is { Count: > 0 } && AdministrativeDivisionsExpireAtUtc > DateTime.UtcNow)
                 return CachedAdministrativeDivisions;
 
+            var localDivisions = await TryLoadLocalAdministrativeDivisionsAsync(contentRootPath, cancellationToken);
+            if (localDivisions is { Count: > 0 })
+            {
+                CachedAdministrativeDivisions = localDivisions;
+                AdministrativeDivisionsExpireAtUtc = DateTime.UtcNow.AddHours(12);
+                return localDivisions;
+            }
+
             var divisions = await AdministrativeApiClient.GetFromJsonAsync<List<AdministrativeProvince>>(
-                "https://provinces.open-api.vn/api/v2/?depth=2", cancellationToken);
+                "https://provinces.open-api.vn/api/v2/?depth=2", AdministrativeJsonOptions, cancellationToken);
             if (divisions == null || divisions.Count == 0)
                 throw new HttpRequestException("Administrative division list was empty.");
 
@@ -172,6 +228,29 @@ public partial class AdminController : Controller
         {
             AdministrativeApiLock.Release();
         }
+    }
+
+    private static async Task<List<AdministrativeProvince>?> TryLoadLocalAdministrativeDivisionsAsync(string? contentRootPath, CancellationToken cancellationToken)
+    {
+        var candidates = new[]
+        {
+            string.IsNullOrWhiteSpace(contentRootPath) ? null : Path.Combine(contentRootPath, "Data", "vietnam-wards-v2.json"),
+            Path.Combine(AppContext.BaseDirectory, "Data", "vietnam-wards-v2.json")
+        };
+
+        foreach (var path in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
+                continue;
+
+            await using var stream = System.IO.File.OpenRead(path);
+            var divisions = await JsonSerializer.DeserializeAsync<List<AdministrativeProvince>>(
+                stream, AdministrativeJsonOptions, cancellationToken);
+            if (divisions is { Count: > 0 })
+                return divisions;
+        }
+
+        return null;
     }
 
     private static string NormalizeProvinceName(string name)

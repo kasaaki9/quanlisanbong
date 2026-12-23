@@ -69,11 +69,16 @@
     async function getWards(provinceName) {
         if (!wardCache.has(provinceName)) {
             const url = wardEndpoint + "?tinhThanh=" + encodeURIComponent(provinceName);
-            wardCache.set(provinceName, fetch(url, { headers: { "Accept": "application/json" } })
+            const request = fetch(url, { headers: { "Accept": "application/json" } })
                 .then(response => {
                     if (!response.ok) throw new Error("ward-list");
                     return response.json();
-                }));
+                })
+                .catch(error => {
+                    wardCache.delete(provinceName);
+                    throw error;
+                });
+            wardCache.set(provinceName, request);
         }
         return wardCache.get(provinceName);
     }

@@ -15,7 +15,6 @@ namespace QuanLySanBong.Controllers;
 [Authorize(Roles = "Nhân viên,Nhân viên thu ngân")]
 public class NhanVienController : Controller
 {
-    private static readonly TimeSpan BookingDuration = TimeSpan.FromMinutes(90);
     private readonly AppDbContext _db;
     private readonly BookingAvailabilityService _availability;
     public NhanVienController(AppDbContext db, BookingAvailabilityService availability)
@@ -47,6 +46,7 @@ public class NhanVienController : Controller
         }
 
         var currentTime = DateTime.Now.TimeOfDay;
+        var filteredCustomers = await GetFilteredCustomersAsync();
         var model = new NhanVienDashboardViewModel
         {
             EmployeeName = name,
@@ -55,7 +55,7 @@ public class NhanVienController : Controller
             ActiveFields = await _db.SanBongs.CountAsync(x => x.TrangThai == "Hoạt động"),
             BookingsToday = await _db.PhieuDatSans.CountAsync(x => x.NgayDat >= today && x.NgayDat < tomorrow),
             PendingBookings = await _db.PhieuDatSans.CountAsync(x => x.TrangThai == "Chờ xác nhận"),
-            CustomerCount = await _db.KhachHangs.CountAsync(),
+            CustomerCount = filteredCustomers.Count,
             RevenueToday = await _db.HoaDons.Where(x => x.NgayLap >= today && x.NgayLap < tomorrow && x.TrangThai)
                 .SumAsync(x => (decimal?)x.TongCong) ?? 0m,
             RecentBookings = await _db.PhieuDatSans.AsNoTracking().Include(x => x.KhachHang).Include(x => x.SanBong)
@@ -84,7 +84,7 @@ public class NhanVienController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> TaoPhieuDatSan()
+    public async Task<IActionResult> TaoPhieuDatSan(int? maSan, DateTime? ngayDat, TimeSpan? gioBatDau, TimeSpan? gioKetThuc)
     {
         var (account, employee) = await LoadStaffContextAsync();
         if (account == null || employee is { TrangThai: false })
@@ -99,6 +99,17 @@ public class NhanVienController : Controller
         }
 
         var model = new StaffBookingCreateViewModel();
+        if (maSan.HasValue && maSan.Value > 0)
+            model.MaSan = maSan.Value;
+        if (ngayDat.HasValue)
+            model.NgayDat = ngayDat.Value.Date;
+        if (gioBatDau.HasValue)
+        {
+            model.GioBatDau = gioBatDau.Value;
+            model.GioKetThuc = gioKetThuc.HasValue && gioKetThuc.Value > gioBatDau.Value
+                ? gioKetThuc.Value
+                : gioBatDau.Value.Add(TimeSpan.FromMinutes(60));
+        }
         await FillBookingOptionsAsync(model);
         await SetSidebarCounts(employee.MaNhanVien, account.MaNguoiDung);
         ViewBag.ActiveModule = "phieu-dat-san";
@@ -135,14 +146,6 @@ public class NhanVienController : Controller
             return await RebuildViewAsync();
 
         var bookingDate = model.NgayDat.Date;
-        var businessNow = BookingAvailabilityService.BusinessNow;
-        if (bookingDate < businessNow.Date || (bookingDate == businessNow.Date && model.GioBatDau <= businessNow.TimeOfDay))
-            ModelState.AddModelError(string.Empty, "Thời gian đặt sân phải ở hiện tại hoặc trong tương lai.");
-        if (model.GioKetThuc - model.GioBatDau != BookingDuration)
-            ModelState.AddModelError(string.Empty, "Mỗi phiếu đặt sân có thời lượng 90 phút.");
-        if (model.GioBatDau < TimeSpan.Zero || model.GioKetThuc >= TimeSpan.FromDays(1))
-            ModelState.AddModelError(string.Empty, "Khung giờ không hợp lệ.");
-
         var customer = await _db.KhachHangs.FirstOrDefaultAsync(x =>
             x.MaKhachHang == model.MaKhachHang && x.TrangThai);
         if (customer == null)
@@ -154,10 +157,10 @@ public class NhanVienController : Controller
             ModelState.AddModelError(nameof(model.MaSan), "Vui lòng chọn sân đang hoạt động.");
 
         BookingAvailabilityResult? availability = null;
-        if (field != null && model.GioKetThuc - model.GioBatDau == BookingDuration)
+        if (field != null)
         {
             availability = await _availability.CheckAsync(field.MaSan, bookingDate, model.GioBatDau, model.GioKetThuc);
-            if (!availability.IsAvailable)
+            if (!availability.IsAvailable || !availability.TotalPrice.HasValue)
                 ModelState.AddModelError(string.Empty, availability.Error ?? "Khung giờ không khả dụng.");
         }
 
@@ -166,7 +169,7 @@ public class NhanVienController : Controller
 
         await using var bookingTransaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         availability = await _availability.CheckAsync(field.MaSan, bookingDate, model.GioBatDau, model.GioKetThuc);
-        if (!availability.IsAvailable || availability.TotalPrice == null)
+        if (!availability.IsAvailable || !availability.TotalPrice.HasValue)
         {
             ModelState.AddModelError(string.Empty, availability.Error ?? "Khung giờ vừa được đặt. Hãy chọn giờ khác.");
             return await RebuildViewAsync();
@@ -199,10 +202,12 @@ public class NhanVienController : Controller
 
     private async Task FillBookingOptionsAsync(StaffBookingCreateViewModel model)
     {
-        model.KhachHangOptions = await _db.KhachHangs.AsNoTracking().Where(x => x.TrangThai)
-            .OrderBy(x => x.HoTen)
+        var activeCustomers = (await GetFilteredCustomersAsync())
+            .Where(x => x.TrangThai)
+            .OrderBy(x => x.HoTen);
+        model.KhachHangOptions = activeCustomers
             .Select(x => new SelectListItem(x.HoTen + (x.SoDienThoai == null ? "" : " · " + x.SoDienThoai), x.MaKhachHang.ToString()))
-            .ToListAsync();
+            .ToList();
         model.SanOptions = await _db.SanBongs.AsNoTracking().Where(x => x.TrangThai == "Hoạt động")
             .OrderBy(x => x.TenSan)
             .Select(x => new SelectListItem(x.TenSan, x.MaSan.ToString()))
@@ -232,12 +237,11 @@ public class NhanVienController : Controller
         var result = status switch
         {
             "Đã xác nhận" => await workflow.ConfirmAsync(id, employee.MaNhanVien, account.MaNguoiDung),
-            "Đã hoàn thành" => await workflow.CompleteAsync(id, account.MaNguoiDung),
+            "Đã hoàn thành" => await workflow.CompleteAsync(id, account.MaNguoiDung, employee.MaNhanVien),
             _ => await workflow.CancelByManagerAsync(id, account.MaNguoiDung)
         };
         TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Message;
-        var moduleId = result.Success && status == "Đã xác nhận" ? "hoa-don" : "phieu-dat-san";
-        return RedirectToAction("Module", "Admin", new { id = moduleId });
+        return RedirectToAction("Module", "Admin", new { id = "phieu-dat-san" });
     }
 
     [HttpPost]
@@ -352,10 +356,8 @@ public class NhanVienController : Controller
             return RedirectToAction("Module", "Admin", new { id = "hoa-don" });
         }
 
-        invoice.PhuongThucThanhToan = paymentMethod;
         invoice.TrangThai = true;
         var booking = invoice.PhieuDatSan;
-        var payerName = booking?.KhachHang?.HoTen ?? booking?.NguoiDungDat?.HoTen ?? "Khách hàng";
         var payerAccountId = booking?.MaNguoiDungDat;
         if (!payerAccountId.HasValue && booking?.KhachHang != null)
         {
@@ -368,24 +370,27 @@ public class NhanVienController : Controller
                 .FirstOrDefaultAsync();
         }
         var paymentTypeId = await _db.LoaiThanhToans.AsNoTracking()
-            .Where(type => type.TenLoaiTT == paymentMethod)
+            .Where(type => type.TenLoaiTT == "Tiền mặt")
             .Select(type => (int?)type.MaLoaiTT)
             .FirstOrDefaultAsync();
-        var paymentVerb = paymentMethod == "Chuyển khoản" ? "chuyển khoản" : "thanh toán";
-        _db.LichSus.Add(ActivityLogService.Create(payerAccountId ?? account.MaNguoiDung,
-            "Ghi nhận thanh toán",
-            $"Khách {payerName} {paymentVerb} hóa đơn #{invoice.MaHoaDon} bằng {paymentMethod}, tổng tiền {MoneyFormat.Vnd(invoice.TongCong)} đ. Nhân viên xác nhận: {account.HoTen}.",
-            paymentTypeId, booking?.MaSan, invoice.MaPhieu, invoice.MaHoaDon));
+        _db.LichSus.Add(ActivityLogService.Create(
+            account.MaNguoiDung,
+            "Xác nhận thu tiền mặt",
+            $"{account.HoTen} xác nhận đã thu tiền mặt hóa đơn #{invoice.MaHoaDon}, tổng tiền {MoneyFormat.Vnd(invoice.TongCong)} đ.",
+            paymentTypeId,
+            booking?.MaSan,
+            invoice.MaPhieu,
+            invoice.MaHoaDon));
         if (payerAccountId.HasValue)
             _db.ThongBaos.Add(new ThongBao
             {
                 MaNguoiDung = payerAccountId.Value,
                 NgayGui = DateTime.Now,
                 TrangThai = false,
-                NoiDung = $"Thanh toán hóa đơn #{invoice.MaHoaDon} đã được nhân viên xác nhận. Số tiền {MoneyFormat.Vnd(invoice.TongCong)} đ, phương thức {paymentMethod}. Cảm ơn bạn đã đặt sân!"
+                NoiDung = $"Nhân viên đã xác nhận hóa đơn #{invoice.MaHoaDon} thanh toán tiền mặt thành công ({MoneyFormat.Vnd(invoice.TongCong)} đ)."
             });
         await _db.SaveChangesAsync();
-        TempData["AdminSuccess"] = $"Đã ghi nhận thanh toán hóa đơn #{id} bằng {paymentMethod}.";
+        TempData["AdminSuccess"] = $"Đã xác nhận thu tiền mặt hóa đơn #{id}.";
         return RedirectToAction("Module", "Admin", new { id = "hoa-don" });
     }
 
@@ -403,11 +408,37 @@ public class NhanVienController : Controller
         return (account, employee);
     }
 
+    private async Task<List<KhachHang>> GetFilteredCustomersAsync()
+    {
+        var nonCustomerRoles = new[] { "Admin", "Super Admin", "Quản trị viên", "Quản lý sân", "Nhân viên", "Nhân viên thu ngân" };
+        var staffAccounts = await _db.NguoiDungs.AsNoTracking()
+            .Include(u => u.VaiTro)
+            .Where(u => u.VaiTro != null && nonCustomerRoles.Contains(u.VaiTro.TenVaiTro))
+            .Select(u => new { u.Email, u.SoDienThoai, u.HoTen })
+            .ToListAsync();
+        var staffEmails = staffAccounts
+            .Where(u => !string.IsNullOrWhiteSpace(u.Email))
+            .Select(u => u.Email!.Trim().ToLowerInvariant())
+            .ToHashSet();
+        var staffPhones = staffAccounts
+            .Where(u => !string.IsNullOrWhiteSpace(u.SoDienThoai))
+            .Select(u => u.SoDienThoai!.Trim())
+            .ToHashSet();
+
+        var allCustomers = await _db.KhachHangs.AsNoTracking().ToListAsync();
+        return allCustomers.Where(c =>
+            !(c.Email != null && staffEmails.Contains(c.Email.Trim().ToLowerInvariant())) &&
+            !(c.SoDienThoai != null && staffPhones.Contains(c.SoDienThoai.Trim())) &&
+            !string.Equals(c.HoTen?.Trim(), "Quản trị viên", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
     private async Task SetSidebarCounts(int? employeeId, int accountId)
     {
         ViewBag.FieldCount = await _db.SanBongs.CountAsync();
         ViewBag.PriceCount = await _db.BangGias.CountAsync();
-        ViewBag.CustomerCount = await _db.KhachHangs.CountAsync();
+        ViewBag.CustomerCount = (await GetFilteredCustomersAsync()).Count;
+        ViewBag.BookingCount = await _db.PhieuDatSans.CountAsync();
         ViewBag.PendingCount = await _db.PhieuDatSans.CountAsync(x => x.TrangThai == "Chờ xác nhận");
         ViewBag.ServiceCount = await _db.DichVus.CountAsync();
         ViewBag.InvoiceCount = await _db.HoaDons.CountAsync();
