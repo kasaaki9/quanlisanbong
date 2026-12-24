@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>StarUML — Sơ Đồ Sequence (Nhóm 7)</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; margin: 20px auto; max-width: 1200px; background: #f3f4f6; color: #111; padding: 0 18px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #fff; border: 1px solid #d1d5db; margin-bottom: 16px; font-size: 13px; }
+  .btn { background: #fff; color: #111; border: 1px solid #111; padding: 6px 12px; cursor: pointer; font-size: 12px; font-weight: 600; margin-left: 6px; }
+  .btn:hover { background: #111; color: #fff; }
+  .canvas { background: #fff; border: 1px solid #9ca3af; padding: 20px; margin-bottom: 20px; }
+  .canvas-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d1d5db; padding-bottom: 8px; margin-bottom: 14px; }
+  .canvas-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  @media print { body { background: #fff; } .no-print { display: none; } .canvas { border: 0; } }
+</style>
+</head>
+<body>
+  <div class="topbar no-print">
+    <span><strong>StarUML Diagram Viewer</strong> · Nhóm 7 — NET108_SD22302 · File gốc: <code>Sequence_QuanLySanBong.mdj</code></span>
+    <div><button class="btn" onclick="window.print()">In / Lưu PDF</button></div>
+  </div>
+
+  <div class="canvas">
+    <div class="canvas-head">
+      <h2>«UMLSequenceDiagram» Sequence_DatSanVaThanhToanSePay</h2>
+      <button class="btn no-print" onclick="exportPng(this, 'Sequence_DatSanVaSePay.png')">Tải ảnh PNG</button>
+    </div>
+    <pre class="mermaid">
+sequenceDiagram
+    actor KH as Khách hàng
+    participant UI as SanBongController
+    participant AV as BookingAvailabilityService
+    participant DB as SQL Server
+    participant WF as BookingWorkflowService
+    participant SP as SePay Webhook
+
+    KH->>UI: Chọn sân, ngày, giờ, thời lượng (30-90p)
+    UI->>AV: CheckAsync(maSan, ngay, gioBatDau, gioKetThuc)
+    AV->>DB: Truy vấn BangGias & PhieuDatSans
+    DB-->>AV: Khung giá & Lịch đã đặt
+    AV-->>UI: Hợp lệ + Tổng tiền sân
+    KH->>UI: POST Xác nhận đặt + Dịch vụ
+    UI->>DB: BeginTransaction(Serializable) -> Tạo PhieuDatSan
+    DB-->>UI: MaPhieu (Chờ xác nhận)
+    UI-->>KH: Hiển thị DatThanhCong
+    WF->>DB: Xác nhận -> Hoàn tất -> Tạo HoaDon
+    KH->>SP: Chuyển khoản VietQR
+    SP->>UI: POST /Account/SePayWebhook (Apikey)
+    UI->>DB: HoaDon.TrangThai = true + ThongBao
+    UI-->>SP: HTTP 200 {"success": true}
+    </pre>
+  </div>
+
+  <div class="canvas">
+    <div class="canvas-head">
+      <h2>«UMLSequenceDiagram» Sequence_DangKeoVaNhanKeo</h2>
+      <button class="btn no-print" onclick="exportPng(this, 'Sequence_DangKeoVaNhanKeo.png')">Tải ảnh PNG</button>
+    </div>
+    <pre class="mermaid">
+sequenceDiagram
+    actor Chu as Đội chủ kèo
+    actor Khach as Đội khách
+    participant CK as CapKeoController
+    participant DB as SQL Server
+
+    Chu->>CK: POST /CapKeo/TaoKeo
+    CK->>DB: Insert KeoDaus (Đang tìm đối) + LichSus
+    CK-->>Chu: Đăng kèo thành công
+    Khach->>CK: POST /CapKeo/NhanKeo (MaKeo, TenDoiKhach, SĐT)
+    CK->>DB: BeginTransaction(Serializable) -> Update Đã chốt kèo + 2 ThongBaos
+    CK-->>Khach: Chốt kèo thành công & hiện SĐT đội chủ
+    </pre>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: 'Arial, Helvetica, sans-serif',
+        fontSize: '12px',
+        primaryColor: '#ffffff',
+        primaryTextColor: '#000000',
+        primaryBorderColor: '#000000',
+        lineColor: '#000000',
+        actorBkg: '#ffffff',
+        actorBorder: '#000000',
+        actorTextColor: '#000000',
+        signalColor: '#000000',
+        signalTextColor: '#000000',
+        noteBkgColor: '#fffbeb',
+        noteBorderColor: '#000000'
+      }
+    });
+    function exportPng(btn, filename) {
+      const svg = btn.closest('.canvas').querySelector('svg');
+      if (!svg) return;
+      const xml = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.width * 2; c.height = img.height * 2;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.scale(2, 2); ctx.drawImage(img, 0, 0);
+        const a = document.createElement('a');
+        a.download = filename; a.href = c.toDataURL('image/png'); a.click();
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+    }
+  </script>
+</body>
+</html>

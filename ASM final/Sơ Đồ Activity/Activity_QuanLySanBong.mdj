@@ -1,0 +1,929 @@
+{
+    "name":  "QuanLySanBong_Activity_Nhom7",
+    "ownedElements":  [
+                          {
+                              "_parent":  {
+                                              "$ref":  "PROJ_ACT_SP90"
+                                          },
+                              "name":  "Activity_DatSanVaThanhToan",
+                              "_id":  "ACT_1",
+                              "edges":  [
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N1"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N0"
+                                                           },
+                                                "_id":  "CF_1",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N2"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N1"
+                                                           },
+                                                "_id":  "CF_2",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N3"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N2"
+                                                           },
+                                                "_id":  "CF_3",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "source":  {
+                                                               "$ref":  "N3"
+                                                           },
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            },
+                                                "_type":  "UMLControlFlow",
+                                                "target":  {
+                                                               "$ref":  "N4"
+                                                           },
+                                                "_id":  "CF_4",
+                                                "guard":  "[Không hợp lệ]"
+                                            },
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N1"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N4"
+                                                           },
+                                                "_id":  "CF_5",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "source":  {
+                                                               "$ref":  "N3"
+                                                           },
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            },
+                                                "_type":  "UMLControlFlow",
+                                                "target":  {
+                                                               "$ref":  "N5"
+                                                           },
+                                                "_id":  "CF_6",
+                                                "guard":  "[Hợp lệ]"
+                                            },
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N6"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N5"
+                                                           },
+                                                "_id":  "CF_7",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N7"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N6"
+                                                           },
+                                                "_id":  "CF_8",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N8"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N7"
+                                                           },
+                                                "_id":  "CF_9",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "target":  {
+                                                               "$ref":  "N9"
+                                                           },
+                                                "_type":  "UMLControlFlow",
+                                                "source":  {
+                                                               "$ref":  "N8"
+                                                           },
+                                                "_id":  "CF_10",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            }
+                                        ],
+                              "nodes":  [
+                                            {
+                                                "name":  "Start",
+                                                "_type":  "UMLInitialNode",
+                                                "_id":  "N0",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Chọn sân \u0026 khung giờ trên Lịch sân trực quan",
+                                                "_type":  "UMLAction",
+                                                "_id":  "N1",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Kiểm tra trống lịch \u0026 Tính giá (30-90 phút)",
+                                                "_type":  "UMLAction",
+                                                "_id":  "N2",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Hợp lệ?",
+                                                "_type":  "UMLDecisionNode",
+                                                "_id":  "N3",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Hiển thị thông báo lỗi khung giờ",
+                                                "_type":  "UMLAction",
+                                                "_id":  "N4",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Chọn dịch vụ đi kèm \u0026 Xác nhận đặt sân",
+                                                "_type":  "UMLAction",
+                                                "_id":  "N5",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Tạo PhieuDatSan (Serializable Tx - Chờ xác nhận)",
+                                                "_type":  "UMLAction",
+                                                "_id":  "N6",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Nhân viên / Admin Xác nhận -\u003e Hoàn tất -\u003e Lập HoaDon",
+                                                "_type":  "UMLAction",
+                                                "_id":  "N7",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "Thanh toán Tiền mặt / SePay VietQR \u0026 Gửi ThongBao",
+                                                "_type":  "UMLAction",
+                                                "_id":  "N8",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            },
+                                            {
+                                                "name":  "End",
+                                                "_type":  "UMLActivityFinalNode",
+                                                "_id":  "N9",
+                                                "_parent":  {
+                                                                "$ref":  "ACT_1"
+                                                            }
+                                            }
+                                        ],
+                              "_type":  "UMLActivity",
+                              "ownedElements":  [
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "ACT_1"
+                                                                    },
+                                                        "name":  "Activity_DatSanVaThanhToan",
+                                                        "_id":  "DIAG_ACT_1",
+                                                        "ownedViews":  [
+                                                                           {
+                                                                               "width":  20,
+                                                                               "model":  {
+                                                                                             "$ref":  "N0"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "left":  360,
+                                                                               "_type":  "UMLControlNodeView",
+                                                                               "lineColor":  "#000000",
+                                                                               "fillColor":  "#000000",
+                                                                               "_id":  "V_N0",
+                                                                               "height":  20,
+                                                                               "top":  30,
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "N1"
+                                                                                         },
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  304,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "N1"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_N1"
+                                                                                                                },
+                                                                                                    "left":  218,
+                                                                                                    "subViews":  [
+                                                                                                                     {
+                                                                                                                         "width":  304,
+                                                                                                                         "height":  18,
+                                                                                                                         "_parent":  {
+                                                                                                                                         "$ref":  "V_N1_NC"
+                                                                                                                                     },
+                                                                                                                         "left":  218,
+                                                                                                                         "_type":  "LabelView",
+                                                                                                                         "top":  92,
+                                                                                                                         "_id":  "V_N1_LBL",
+                                                                                                                         "text":  "Chọn sân \u0026 khung giờ trên Lịch sân trực quan",
+                                                                                                                         "font":  "Arial;12;1"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                    "_type":  "UMLNameCompartmentView",
+                                                                                                    "top":  88,
+                                                                                                    "_id":  "V_N1_NC",
+                                                                                                    "height":  26,
+                                                                                                    "font":  "Arial;12;0",
+                                                                                                    "nameLabel":  {
+                                                                                                                      "$ref":  "V_N1_LBL"
+                                                                                                                  }
+                                                                                                }
+                                                                                            ],
+                                                                               "width":  320,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "nameCompartment":  {
+                                                                                                       "$ref":  "V_N1_NC"
+                                                                                                   },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "height":  42,
+                                                                               "font":  "Arial;12;0",
+                                                                               "lineColor":  "#000000",
+                                                                               "showShadow":  false,
+                                                                               "top":  80,
+                                                                               "_type":  "UMLActionView",
+                                                                               "left":  210,
+                                                                               "_id":  "V_N1"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "N2"
+                                                                                         },
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  304,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "N2"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_N2"
+                                                                                                                },
+                                                                                                    "left":  218,
+                                                                                                    "subViews":  [
+                                                                                                                     {
+                                                                                                                         "width":  304,
+                                                                                                                         "height":  18,
+                                                                                                                         "_parent":  {
+                                                                                                                                         "$ref":  "V_N2_NC"
+                                                                                                                                     },
+                                                                                                                         "left":  218,
+                                                                                                                         "_type":  "LabelView",
+                                                                                                                         "top":  162,
+                                                                                                                         "_id":  "V_N2_LBL",
+                                                                                                                         "text":  "Kiểm tra trống lịch \u0026 Tính giá (30-90 phút)",
+                                                                                                                         "font":  "Arial;12;1"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                    "_type":  "UMLNameCompartmentView",
+                                                                                                    "top":  158,
+                                                                                                    "_id":  "V_N2_NC",
+                                                                                                    "height":  26,
+                                                                                                    "font":  "Arial;12;0",
+                                                                                                    "nameLabel":  {
+                                                                                                                      "$ref":  "V_N2_LBL"
+                                                                                                                  }
+                                                                                                }
+                                                                                            ],
+                                                                               "width":  320,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "nameCompartment":  {
+                                                                                                       "$ref":  "V_N2_NC"
+                                                                                                   },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "height":  42,
+                                                                               "font":  "Arial;12;0",
+                                                                               "lineColor":  "#000000",
+                                                                               "showShadow":  false,
+                                                                               "top":  150,
+                                                                               "_type":  "UMLActionView",
+                                                                               "left":  210,
+                                                                               "_id":  "V_N2"
+                                                                           },
+                                                                           {
+                                                                               "width":  36,
+                                                                               "model":  {
+                                                                                             "$ref":  "N3"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "left":  352,
+                                                                               "_type":  "UMLControlNodeView",
+                                                                               "lineColor":  "#000000",
+                                                                               "fillColor":  "#000000",
+                                                                               "_id":  "V_N3",
+                                                                               "height":  36,
+                                                                               "top":  220,
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "N4"
+                                                                                         },
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  224,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "N4"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_N4"
+                                                                                                                },
+                                                                                                    "left":  608,
+                                                                                                    "subViews":  [
+                                                                                                                     {
+                                                                                                                         "width":  224,
+                                                                                                                         "height":  18,
+                                                                                                                         "_parent":  {
+                                                                                                                                         "$ref":  "V_N4_NC"
+                                                                                                                                     },
+                                                                                                                         "left":  608,
+                                                                                                                         "_type":  "LabelView",
+                                                                                                                         "top":  229,
+                                                                                                                         "_id":  "V_N4_LBL",
+                                                                                                                         "text":  "Hiển thị thông báo lỗi khung giờ",
+                                                                                                                         "font":  "Arial;12;1"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                    "_type":  "UMLNameCompartmentView",
+                                                                                                    "top":  225,
+                                                                                                    "_id":  "V_N4_NC",
+                                                                                                    "height":  26,
+                                                                                                    "font":  "Arial;12;0",
+                                                                                                    "nameLabel":  {
+                                                                                                                      "$ref":  "V_N4_LBL"
+                                                                                                                  }
+                                                                                                }
+                                                                                            ],
+                                                                               "width":  240,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "nameCompartment":  {
+                                                                                                       "$ref":  "V_N4_NC"
+                                                                                                   },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "height":  42,
+                                                                               "font":  "Arial;12;0",
+                                                                               "lineColor":  "#000000",
+                                                                               "showShadow":  false,
+                                                                               "top":  217,
+                                                                               "_type":  "UMLActionView",
+                                                                               "left":  600,
+                                                                               "_id":  "V_N4"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "N5"
+                                                                                         },
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  304,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "N5"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_N5"
+                                                                                                                },
+                                                                                                    "left":  218,
+                                                                                                    "subViews":  [
+                                                                                                                     {
+                                                                                                                         "width":  304,
+                                                                                                                         "height":  18,
+                                                                                                                         "_parent":  {
+                                                                                                                                         "$ref":  "V_N5_NC"
+                                                                                                                                     },
+                                                                                                                         "left":  218,
+                                                                                                                         "_type":  "LabelView",
+                                                                                                                         "top":  302,
+                                                                                                                         "_id":  "V_N5_LBL",
+                                                                                                                         "text":  "Chọn dịch vụ đi kèm \u0026 Xác nhận đặt sân",
+                                                                                                                         "font":  "Arial;12;1"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                    "_type":  "UMLNameCompartmentView",
+                                                                                                    "top":  298,
+                                                                                                    "_id":  "V_N5_NC",
+                                                                                                    "height":  26,
+                                                                                                    "font":  "Arial;12;0",
+                                                                                                    "nameLabel":  {
+                                                                                                                      "$ref":  "V_N5_LBL"
+                                                                                                                  }
+                                                                                                }
+                                                                                            ],
+                                                                               "width":  320,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "nameCompartment":  {
+                                                                                                       "$ref":  "V_N5_NC"
+                                                                                                   },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "height":  42,
+                                                                               "font":  "Arial;12;0",
+                                                                               "lineColor":  "#000000",
+                                                                               "showShadow":  false,
+                                                                               "top":  290,
+                                                                               "_type":  "UMLActionView",
+                                                                               "left":  210,
+                                                                               "_id":  "V_N5"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "N6"
+                                                                                         },
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  304,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "N6"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_N6"
+                                                                                                                },
+                                                                                                    "left":  218,
+                                                                                                    "subViews":  [
+                                                                                                                     {
+                                                                                                                         "width":  304,
+                                                                                                                         "height":  18,
+                                                                                                                         "_parent":  {
+                                                                                                                                         "$ref":  "V_N6_NC"
+                                                                                                                                     },
+                                                                                                                         "left":  218,
+                                                                                                                         "_type":  "LabelView",
+                                                                                                                         "top":  372,
+                                                                                                                         "_id":  "V_N6_LBL",
+                                                                                                                         "text":  "Tạo PhieuDatSan (Serializable Tx - Chờ xác nhận)",
+                                                                                                                         "font":  "Arial;12;1"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                    "_type":  "UMLNameCompartmentView",
+                                                                                                    "top":  368,
+                                                                                                    "_id":  "V_N6_NC",
+                                                                                                    "height":  26,
+                                                                                                    "font":  "Arial;12;0",
+                                                                                                    "nameLabel":  {
+                                                                                                                      "$ref":  "V_N6_LBL"
+                                                                                                                  }
+                                                                                                }
+                                                                                            ],
+                                                                               "width":  320,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "nameCompartment":  {
+                                                                                                       "$ref":  "V_N6_NC"
+                                                                                                   },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "height":  42,
+                                                                               "font":  "Arial;12;0",
+                                                                               "lineColor":  "#000000",
+                                                                               "showShadow":  false,
+                                                                               "top":  360,
+                                                                               "_type":  "UMLActionView",
+                                                                               "left":  210,
+                                                                               "_id":  "V_N6"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "N7"
+                                                                                         },
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  304,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "N7"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_N7"
+                                                                                                                },
+                                                                                                    "left":  218,
+                                                                                                    "subViews":  [
+                                                                                                                     {
+                                                                                                                         "width":  304,
+                                                                                                                         "height":  18,
+                                                                                                                         "_parent":  {
+                                                                                                                                         "$ref":  "V_N7_NC"
+                                                                                                                                     },
+                                                                                                                         "left":  218,
+                                                                                                                         "_type":  "LabelView",
+                                                                                                                         "top":  442,
+                                                                                                                         "_id":  "V_N7_LBL",
+                                                                                                                         "text":  "Nhân viên / Admin Xác nhận -\u003e Hoàn tất -\u003e Lập HoaDon",
+                                                                                                                         "font":  "Arial;12;1"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                    "_type":  "UMLNameCompartmentView",
+                                                                                                    "top":  438,
+                                                                                                    "_id":  "V_N7_NC",
+                                                                                                    "height":  26,
+                                                                                                    "font":  "Arial;12;0",
+                                                                                                    "nameLabel":  {
+                                                                                                                      "$ref":  "V_N7_LBL"
+                                                                                                                  }
+                                                                                                }
+                                                                                            ],
+                                                                               "width":  320,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "nameCompartment":  {
+                                                                                                       "$ref":  "V_N7_NC"
+                                                                                                   },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "height":  42,
+                                                                               "font":  "Arial;12;0",
+                                                                               "lineColor":  "#000000",
+                                                                               "showShadow":  false,
+                                                                               "top":  430,
+                                                                               "_type":  "UMLActionView",
+                                                                               "left":  210,
+                                                                               "_id":  "V_N7"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "N8"
+                                                                                         },
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  304,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "N8"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_N8"
+                                                                                                                },
+                                                                                                    "left":  218,
+                                                                                                    "subViews":  [
+                                                                                                                     {
+                                                                                                                         "width":  304,
+                                                                                                                         "height":  18,
+                                                                                                                         "_parent":  {
+                                                                                                                                         "$ref":  "V_N8_NC"
+                                                                                                                                     },
+                                                                                                                         "left":  218,
+                                                                                                                         "_type":  "LabelView",
+                                                                                                                         "top":  512,
+                                                                                                                         "_id":  "V_N8_LBL",
+                                                                                                                         "text":  "Thanh toán Tiền mặt / SePay VietQR \u0026 Gửi ThongBao",
+                                                                                                                         "font":  "Arial;12;1"
+                                                                                                                     }
+                                                                                                                 ],
+                                                                                                    "_type":  "UMLNameCompartmentView",
+                                                                                                    "top":  508,
+                                                                                                    "_id":  "V_N8_NC",
+                                                                                                    "height":  26,
+                                                                                                    "font":  "Arial;12;0",
+                                                                                                    "nameLabel":  {
+                                                                                                                      "$ref":  "V_N8_LBL"
+                                                                                                                  }
+                                                                                                }
+                                                                                            ],
+                                                                               "width":  320,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "nameCompartment":  {
+                                                                                                       "$ref":  "V_N8_NC"
+                                                                                                   },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "height":  42,
+                                                                               "font":  "Arial;12;0",
+                                                                               "lineColor":  "#000000",
+                                                                               "showShadow":  false,
+                                                                               "top":  500,
+                                                                               "_type":  "UMLActionView",
+                                                                               "left":  210,
+                                                                               "_id":  "V_N8"
+                                                                           },
+                                                                           {
+                                                                               "width":  24,
+                                                                               "model":  {
+                                                                                             "$ref":  "N9"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "left":  358,
+                                                                               "_type":  "UMLControlNodeView",
+                                                                               "lineColor":  "#000000",
+                                                                               "fillColor":  "#000000",
+                                                                               "_id":  "V_N9",
+                                                                               "height":  24,
+                                                                               "top":  575,
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_1"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N1"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N0"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:50;370:80",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_1",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_2"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N2"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N1"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:122;370:150",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_2",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_3"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N3"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N2"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:192;370:220",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_3",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_4"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N4"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N3"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "388:238;600:238",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  90,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "CF_4"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_CF_4"
+                                                                                                                },
+                                                                                                    "left":  459,
+                                                                                                    "_type":  "EdgeLabelView",
+                                                                                                    "top":  222,
+                                                                                                    "_id":  "V_CF_4_GL",
+                                                                                                    "text":  "[Không hợp lệ]",
+                                                                                                    "height":  16,
+                                                                                                    "font":  "Arial;11;0"
+                                                                                                }
+                                                                                            ],
+                                                                               "_id":  "V_CF_4",
+                                                                               "guardLabel":  {
+                                                                                                  "$ref":  "V_CF_4_GL"
+                                                                                              },
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_5"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N1"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N4"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "720:217;530:101",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_5",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_6"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N5"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N3"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:256;370:290",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "subViews":  [
+                                                                                                {
+                                                                                                    "width":  90,
+                                                                                                    "model":  {
+                                                                                                                  "$ref":  "CF_6"
+                                                                                                              },
+                                                                                                    "_parent":  {
+                                                                                                                    "$ref":  "V_CF_6"
+                                                                                                                },
+                                                                                                    "left":  335,
+                                                                                                    "_type":  "EdgeLabelView",
+                                                                                                    "top":  257,
+                                                                                                    "_id":  "V_CF_6_GL",
+                                                                                                    "text":  "[Hợp lệ]",
+                                                                                                    "height":  16,
+                                                                                                    "font":  "Arial;11;0"
+                                                                                                }
+                                                                                            ],
+                                                                               "_id":  "V_CF_6",
+                                                                               "guardLabel":  {
+                                                                                                  "$ref":  "V_CF_6_GL"
+                                                                                              },
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_7"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N6"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N5"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:332;370:360",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_7",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_8"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N7"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N6"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:402;370:430",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_8",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_9"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N8"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N7"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:472;370:500",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_9",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "CF_10"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_N9"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ACT_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_N8"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "370:542;370:575",
+                                                                               "_type":  "UMLControlFlowView",
+                                                                               "_id":  "V_CF_10",
+                                                                               "font":  "Arial;11;0"
+                                                                           }
+                                                                       ],
+                                                        "defaultDiagram":  true,
+                                                        "_type":  "UMLActivityDiagram"
+                                                    }
+                                                ]
+                          }
+                      ],
+    "_type":  "Project",
+    "_id":  "PROJ_ACT_SP90"
+}

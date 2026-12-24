@@ -1,0 +1,1592 @@
+{
+    "name":  "QuanLySanBong_Sequence_Nhom7",
+    "ownedElements":  [
+                          {
+                              "name":  "Sequence_SanPhui90",
+                              "ownedElements":  [
+                                                    {
+                                                        "participants":  [
+                                                                             {
+                                                                                 "name":  "Khách hàng",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF_KH",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_1"
+                                                                                             }
+                                                                             },
+                                                                             {
+                                                                                 "name":  "SanBongController",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF_CTRL",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_1"
+                                                                                             }
+                                                                             },
+                                                                             {
+                                                                                 "name":  "BookingAvailabilityService",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF_SVC",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_1"
+                                                                                             }
+                                                                             },
+                                                                             {
+                                                                                 "name":  "SQL Server",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF_DB",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_1"
+                                                                                             }
+                                                                             },
+                                                                             {
+                                                                                 "name":  "SePay Webhook",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF_SEPAY",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_1"
+                                                                                             }
+                                                                             }
+                                                                         ],
+                                                        "_parent":  {
+                                                                        "$ref":  "COL_1"
+                                                                    },
+                                                        "name":  "Sequence_DatSanVaThanhToanSePay",
+                                                        "_id":  "INT_1",
+                                                        "messages":  [
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "1. Chọn sân, ngày, giờ, thời lượng (30-90p)",
+                                                                             "_id":  "INT_1_M1",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_KH"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "2. CheckAsync(maSan, ngay, gioBD, gioKT)",
+                                                                             "_id":  "INT_1_M2",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_SVC"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "3. Truy vấn BangGias \u0026 PhieuDatSans",
+                                                                             "_id":  "INT_1_M3",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_SVC"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_DB"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "4. Trả về khung giá \u0026 lịch đã đặt",
+                                                                             "_id":  "INT_1_M4",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_DB"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_SVC"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "5. Hợp lệ + Tổng tiền sân",
+                                                                             "_id":  "INT_1_M5",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_SVC"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "6. POST Xác nhận đặt sân + Dịch vụ",
+                                                                             "_id":  "INT_1_M6",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_KH"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "7. Serializable Tx -\u003e Tạo PhieuDatSan",
+                                                                             "_id":  "INT_1_M7",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_DB"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "8. Lưu thành công MaPhieu (Chờ xác nhận)",
+                                                                             "_id":  "INT_1_M8",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_DB"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "9. Hiển thị trang Đặt thành công",
+                                                                             "_id":  "INT_1_M9",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_KH"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "10. Quét VietQR chuyển khoản sau trận",
+                                                                             "_id":  "INT_1_M10",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_KH"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_SEPAY"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "11. POST /Account/SePayWebhook (Apikey)",
+                                                                             "_id":  "INT_1_M11",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_SEPAY"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_1"
+                                                                                         },
+                                                                             "name":  "12. HoaDon.TrangThai = true + Gửi ThongBao",
+                                                                             "_id":  "INT_1_M12",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF_CTRL"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF_DB"
+                                                                                        }
+                                                                         }
+                                                                     ],
+                                                        "_type":  "UMLInteraction",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "INT_1"
+                                                                                              },
+                                                                                  "name":  "Sequence_DatSanVaThanhToanSePay",
+                                                                                  "_id":  "DIAG_SEQ_1",
+                                                                                  "ownedViews":  [
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF_KH"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF_KH"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF_KH"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  100,
+                                                                                                                              "_id":  "V_LF_KH_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  120,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF_KH_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  40,
+                                                                                                         "_id":  "V_LF_KH"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF_CTRL"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF_CTRL"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF_CTRL"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  315,
+                                                                                                                              "_id":  "V_LF_CTRL_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  150,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF_CTRL_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  240,
+                                                                                                         "_id":  "V_LF_CTRL"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF_SVC"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF_SVC"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF_SVC"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  562,
+                                                                                                                              "_id":  "V_LF_SVC_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  185,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF_SVC_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  470,
+                                                                                                         "_id":  "V_LF_SVC"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF_DB"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF_DB"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF_DB"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  795,
+                                                                                                                              "_id":  "V_LF_DB_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  120,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF_DB_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  735,
+                                                                                                         "_id":  "V_LF_DB"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF_SEPAY"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF_SEPAY"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF_SEPAY"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  1000,
+                                                                                                                              "_id":  "V_LF_SEPAY_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  140,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF_SEPAY_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  930,
+                                                                                                         "_id":  "V_LF_SEPAY"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M1"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_KH_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "100:115;315:115",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  191,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M1"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M1"
+                                                                                                                                          },
+                                                                                                                              "left":  112,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  97,
+                                                                                                                              "_id":  "V_INT_1_M1_LBL",
+                                                                                                                              "text":  "1. Chọn sân, ngày, giờ, thời lượng (30-90p)",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M1",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M1_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M2"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_SVC_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "315:157;562:157",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  223,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M2"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M2"
+                                                                                                                                          },
+                                                                                                                              "left":  327,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  139,
+                                                                                                                              "_id":  "V_INT_1_M2_LBL",
+                                                                                                                              "text":  "2. CheckAsync(maSan, ngay, gioBD, gioKT)",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M2",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M2_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M3"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_DB_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_SVC_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "562:199;795:199",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  209,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M3"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M3"
+                                                                                                                                          },
+                                                                                                                              "left":  574,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  181,
+                                                                                                                              "_id":  "V_INT_1_M3_LBL",
+                                                                                                                              "text":  "3. Truy vấn BangGias \u0026 PhieuDatSans",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M3",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M3_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M4"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_SVC_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_DB_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "795:241;562:241",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  209,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M4"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M4"
+                                                                                                                                          },
+                                                                                                                              "left":  574,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  223,
+                                                                                                                              "_id":  "V_INT_1_M4_LBL",
+                                                                                                                              "text":  "4. Trả về khung giá \u0026 lịch đã đặt",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M4",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M4_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M5"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_SVC_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "562:283;315:283",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  223,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M5"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M5"
+                                                                                                                                          },
+                                                                                                                              "left":  327,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  265,
+                                                                                                                              "_id":  "V_INT_1_M5_LBL",
+                                                                                                                              "text":  "5. Hợp lệ + Tổng tiền sân",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M5",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M5_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M6"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_KH_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "100:325;315:325",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  191,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M6"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M6"
+                                                                                                                                          },
+                                                                                                                              "left":  112,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  307,
+                                                                                                                              "_id":  "V_INT_1_M6_LBL",
+                                                                                                                              "text":  "6. POST Xác nhận đặt sân + Dịch vụ",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M6",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M6_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M7"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_DB_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "315:367;795:367",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  456,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M7"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M7"
+                                                                                                                                          },
+                                                                                                                              "left":  327,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  349,
+                                                                                                                              "_id":  "V_INT_1_M7_LBL",
+                                                                                                                              "text":  "7. Serializable Tx -\u003e Tạo PhieuDatSan",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M7",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M7_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M8"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_DB_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "795:409;315:409",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  456,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M8"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M8"
+                                                                                                                                          },
+                                                                                                                              "left":  327,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  391,
+                                                                                                                              "_id":  "V_INT_1_M8_LBL",
+                                                                                                                              "text":  "8. Lưu thành công MaPhieu (Chờ xác nhận)",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M8",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M8_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M9"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_KH_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "315:451;100:451",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  191,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M9"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M9"
+                                                                                                                                          },
+                                                                                                                              "left":  112,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  433,
+                                                                                                                              "_id":  "V_INT_1_M9_LBL",
+                                                                                                                              "text":  "9. Hiển thị trang Đặt thành công",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M9",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M9_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M10"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_SEPAY_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_KH_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "100:493;1000:493",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  876,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M10"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M10"
+                                                                                                                                          },
+                                                                                                                              "left":  112,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  475,
+                                                                                                                              "_id":  "V_INT_1_M10_LBL",
+                                                                                                                              "text":  "10. Quét VietQR chuyển khoản sau trận",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M10",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M10_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M11"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_SEPAY_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "1000:535;315:535",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  661,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M11"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M11"
+                                                                                                                                          },
+                                                                                                                              "left":  327,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  517,
+                                                                                                                              "_id":  "V_INT_1_M11_LBL",
+                                                                                                                              "text":  "11. POST /Account/SePayWebhook (Apikey)",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M11",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M11_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_1_M12"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF_DB_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_1"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF_CTRL_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "315:577;795:577",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  456,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_1_M12"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_1_M12"
+                                                                                                                                          },
+                                                                                                                              "left":  327,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  559,
+                                                                                                                              "_id":  "V_INT_1_M12_LBL",
+                                                                                                                              "text":  "12. HoaDon.TrangThai = true + Gửi ThongBao",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_1_M12",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_1_M12_LBL"
+                                                                                                                       }
+                                                                                                     }
+                                                                                                 ],
+                                                                                  "defaultDiagram":  true,
+                                                                                  "_type":  "UMLSequenceDiagram"
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "participants":  [
+                                                                             {
+                                                                                 "name":  "Đội chủ kèo",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF2_CHU",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_2"
+                                                                                             }
+                                                                             },
+                                                                             {
+                                                                                 "name":  "Đội khách",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF2_KHACH",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_2"
+                                                                                             }
+                                                                             },
+                                                                             {
+                                                                                 "name":  "CapKeoController",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF2_CK",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_2"
+                                                                                             }
+                                                                             },
+                                                                             {
+                                                                                 "name":  "SQL Server",
+                                                                                 "_type":  "UMLLifeline",
+                                                                                 "_id":  "LF2_DB",
+                                                                                 "_parent":  {
+                                                                                                 "$ref":  "INT_2"
+                                                                                             }
+                                                                             }
+                                                                         ],
+                                                        "_parent":  {
+                                                                        "$ref":  "COL_1"
+                                                                    },
+                                                        "name":  "Sequence_DangKeoVaNhanKeo",
+                                                        "_id":  "INT_2",
+                                                        "messages":  [
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "1. POST /CapKeo/TaoKeo (Sân, Ngày, Giờ)",
+                                                                             "_id":  "INT_2_M1",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_CHU"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "2. Insert KeoDaus (Đang tìm đối) + LichSu",
+                                                                             "_id":  "INT_2_M2",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_DB"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "3. Lưu thành công MaKeo",
+                                                                             "_id":  "INT_2_M3",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_DB"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "4. Thông báo đăng kèo thành công",
+                                                                             "_id":  "INT_2_M4",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_CHU"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "5. POST /CapKeo/NhanKeo (MaKeo, Tên đội, SĐT)",
+                                                                             "_id":  "INT_2_M5",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_KHACH"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "6. Serializable Tx -\u003e Đã chốt kèo + 2 ThongBao",
+                                                                             "_id":  "INT_2_M6",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        },
+                                                                             "messageSort":  "synchCall",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_DB"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "7. Commit thành công",
+                                                                             "_id":  "INT_2_M7",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_DB"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        }
+                                                                         },
+                                                                         {
+                                                                             "_parent":  {
+                                                                                             "$ref":  "INT_2"
+                                                                                         },
+                                                                             "name":  "8. Chốt kèo thành công \u0026 hiện SĐT đội chủ",
+                                                                             "_id":  "INT_2_M8",
+                                                                             "source":  {
+                                                                                            "$ref":  "LF2_CK"
+                                                                                        },
+                                                                             "messageSort":  "reply",
+                                                                             "_type":  "UMLMessage",
+                                                                             "target":  {
+                                                                                            "$ref":  "LF2_KHACH"
+                                                                                        }
+                                                                         }
+                                                                     ],
+                                                        "_type":  "UMLInteraction",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "INT_2"
+                                                                                              },
+                                                                                  "name":  "Sequence_DangKeoVaNhanKeo",
+                                                                                  "_id":  "DIAG_SEQ_2",
+                                                                                  "ownedViews":  [
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF2_CHU"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF2_CHU"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF2_CHU"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  115,
+                                                                                                                              "_id":  "V_LF2_CHU_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  130,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF2_CHU_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  50,
+                                                                                                         "_id":  "V_LF2_CHU"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF2_KHACH"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF2_KHACH"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF2_KHACH"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  335,
+                                                                                                                              "_id":  "V_LF2_KHACH_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  130,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF2_KHACH_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  270,
+                                                                                                         "_id":  "V_LF2_KHACH"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF2_CK"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF2_CK"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF2_CK"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  570,
+                                                                                                                              "_id":  "V_LF2_CK_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  160,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF2_CK_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  490,
+                                                                                                         "_id":  "V_LF2_CK"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "LF2_DB"
+                                                                                                                   },
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "LF2_DB"
+                                                                                                                                        },
+                                                                                                                              "width":  13,
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_LF2_DB"
+                                                                                                                                          },
+                                                                                                                              "height":  535,
+                                                                                                                              "top":  85,
+                                                                                                                              "_type":  "UMLLinePartView",
+                                                                                                                              "left":  805,
+                                                                                                                              "_id":  "V_LF2_DB_LP"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "width":  130,
+                                                                                                         "fillColor":  "#ffffff",
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "height":  580,
+                                                                                                         "font":  "Arial;13;0",
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "showShadow":  false,
+                                                                                                         "linePart":  {
+                                                                                                                          "$ref":  "V_LF2_DB_LP"
+                                                                                                                      },
+                                                                                                         "top":  40,
+                                                                                                         "_type":  "UMLSeqLifelineView",
+                                                                                                         "left":  740,
+                                                                                                         "_id":  "V_LF2_DB"
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M1"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_CHU_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "115:115;570:115",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  431,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M1"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M1"
+                                                                                                                                          },
+                                                                                                                              "left":  127,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  97,
+                                                                                                                              "_id":  "V_INT_2_M1_LBL",
+                                                                                                                              "text":  "1. POST /CapKeo/TaoKeo (Sân, Ngày, Giờ)",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M1",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M1_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M2"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_DB_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "570:157;805:157",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  211,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M2"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M2"
+                                                                                                                                          },
+                                                                                                                              "left":  582,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  139,
+                                                                                                                              "_id":  "V_INT_2_M2_LBL",
+                                                                                                                              "text":  "2. Insert KeoDaus (Đang tìm đối) + LichSu",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M2",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M2_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M3"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_DB_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "805:199;570:199",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  211,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M3"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M3"
+                                                                                                                                          },
+                                                                                                                              "left":  582,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  181,
+                                                                                                                              "_id":  "V_INT_2_M3_LBL",
+                                                                                                                              "text":  "3. Lưu thành công MaKeo",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M3",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M3_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M4"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_CHU_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "570:241;115:241",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  431,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M4"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M4"
+                                                                                                                                          },
+                                                                                                                              "left":  127,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  223,
+                                                                                                                              "_id":  "V_INT_2_M4_LBL",
+                                                                                                                              "text":  "4. Thông báo đăng kèo thành công",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M4",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M4_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M5"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_KHACH_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "335:283;570:283",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  211,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M5"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M5"
+                                                                                                                                          },
+                                                                                                                              "left":  347,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  265,
+                                                                                                                              "_id":  "V_INT_2_M5_LBL",
+                                                                                                                              "text":  "5. POST /CapKeo/NhanKeo (MaKeo, Tên đội, SĐT)",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M5",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M5_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M6"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_DB_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "570:325;805:325",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  211,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M6"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M6"
+                                                                                                                                          },
+                                                                                                                              "left":  582,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  307,
+                                                                                                                              "_id":  "V_INT_2_M6_LBL",
+                                                                                                                              "text":  "6. Serializable Tx -\u003e Đã chốt kèo + 2 ThongBao",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M6",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M6_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M7"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_DB_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "805:367;570:367",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  211,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M7"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M7"
+                                                                                                                                          },
+                                                                                                                              "left":  582,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  349,
+                                                                                                                              "_id":  "V_INT_2_M7_LBL",
+                                                                                                                              "text":  "7. Commit thành công",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M7",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M7_LBL"
+                                                                                                                       }
+                                                                                                     },
+                                                                                                     {
+                                                                                                         "model":  {
+                                                                                                                       "$ref":  "INT_2_M8"
+                                                                                                                   },
+                                                                                                         "head":  {
+                                                                                                                      "$ref":  "V_LF2_KHACH_LP"
+                                                                                                                  },
+                                                                                                         "_parent":  {
+                                                                                                                         "$ref":  "DIAG_SEQ_2"
+                                                                                                                     },
+                                                                                                         "tail":  {
+                                                                                                                      "$ref":  "V_LF2_CK_LP"
+                                                                                                                  },
+                                                                                                         "lineStyle":  1,
+                                                                                                         "lineColor":  "#000000",
+                                                                                                         "points":  "570:409;335:409",
+                                                                                                         "_type":  "UMLSeqMessageView",
+                                                                                                         "subViews":  [
+                                                                                                                          {
+                                                                                                                              "width":  211,
+                                                                                                                              "model":  {
+                                                                                                                                            "$ref":  "INT_2_M8"
+                                                                                                                                        },
+                                                                                                                              "_parent":  {
+                                                                                                                                              "$ref":  "V_INT_2_M8"
+                                                                                                                                          },
+                                                                                                                              "left":  347,
+                                                                                                                              "_type":  "EdgeLabelView",
+                                                                                                                              "top":  391,
+                                                                                                                              "_id":  "V_INT_2_M8_LBL",
+                                                                                                                              "text":  "8. Chốt kèo thành công \u0026 hiện SĐT đội chủ",
+                                                                                                                              "height":  16,
+                                                                                                                              "font":  "Arial;12;0"
+                                                                                                                          }
+                                                                                                                      ],
+                                                                                                         "_id":  "V_INT_2_M8",
+                                                                                                         "font":  "Arial;12;0",
+                                                                                                         "nameLabel":  {
+                                                                                                                           "$ref":  "V_INT_2_M8_LBL"
+                                                                                                                       }
+                                                                                                     }
+                                                                                                 ],
+                                                                                  "defaultDiagram":  false,
+                                                                                  "_type":  "UMLSequenceDiagram"
+                                                                              }
+                                                                          ]
+                                                    }
+                                                ],
+                              "_type":  "UMLCollaboration",
+                              "_id":  "COL_1",
+                              "_parent":  {
+                                              "$ref":  "PROJ_SEQ_SP90"
+                                          }
+                          }
+                      ],
+    "_type":  "Project",
+    "_id":  "PROJ_SEQ_SP90"
+}

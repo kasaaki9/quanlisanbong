@@ -1,0 +1,1600 @@
+{
+    "name":  "QuanLySanBong_ERD_Nhom7",
+    "ownedElements":  [
+                          {
+                              "name":  "QuanLySanBong_ERD",
+                              "ownedElements":  [
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "name":  "ERD_QuanLySanBong_Nhom7",
+                                                        "_id":  "DIAG_ERD_1",
+                                                        "ownedViews":  [
+                                                                           {
+                                                                               "width":  185,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_VT"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  40,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  40,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_VT",
+                                                                               "height":  85,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  205,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_ND"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  290,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  40,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_ND",
+                                                                               "height":  145,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  200,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_KH"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  565,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  40,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_KH",
+                                                                               "height":  125,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  200,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_NV"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  835,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  40,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_NV",
+                                                                               "height":  125,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  185,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_LS"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  40,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  250,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_LS",
+                                                                               "height":  100,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  205,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_SB"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  290,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  250,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_SB",
+                                                                               "height":  145,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  210,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_PD"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  565,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  250,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_PD",
+                                                                               "height":  165,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  210,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_HD"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  835,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  250,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_HD",
+                                                                               "height":  165,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  195,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_BG"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  40,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  470,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_BG",
+                                                                               "height":  125,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  210,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_KD"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  290,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  470,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_KD",
+                                                                               "height":  165,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  200,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_DV"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  565,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  470,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_DV",
+                                                                               "height":  125,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "width":  205,
+                                                                               "model":  {
+                                                                                             "$ref":  "E_CC"
+                                                                                         },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "lineColor":  "#000000",
+                                                                               "left":  835,
+                                                                               "_type":  "ERDEntityView",
+                                                                               "top":  470,
+                                                                               "fillColor":  "#ffffff",
+                                                                               "_id":  "V_E_CC",
+                                                                               "height":  125,
+                                                                               "font":  "Arial;12;0",
+                                                                               "showShadow":  false
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_1"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_ND"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_VT"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "132:82;392:112",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_1",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_2"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_NV"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_ND"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "392:112;935:102",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_2",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_3"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_SB"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_LS"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "132:300;392:322",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_3",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_4"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_BG"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_SB"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "392:322;138:532",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_4",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_5"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_PD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_SB"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "392:322;670:332",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_5",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_6"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_PD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_KH"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "665:102;670:332",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_6",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_7"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_HD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_PD"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "670:332;940:332",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_7",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_8"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_HD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_NV"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "935:102;940:332",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_8",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_9"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_KD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_SB"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "392:322;395:552",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_9",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_10"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_KD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_PD"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "670:332;395:552",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_10",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_11"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_KD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_ND"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "392:112;395:552",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_11",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_12"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_HD"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_DV"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "665:532;940:332",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_12",
+                                                                               "font":  "Arial;11;0"
+                                                                           },
+                                                                           {
+                                                                               "model":  {
+                                                                                             "$ref":  "REL_13"
+                                                                                         },
+                                                                               "head":  {
+                                                                                            "$ref":  "V_E_CC"
+                                                                                        },
+                                                                               "_parent":  {
+                                                                                               "$ref":  "DIAG_ERD_1"
+                                                                                           },
+                                                                               "tail":  {
+                                                                                            "$ref":  "V_E_NV"
+                                                                                        },
+                                                                               "lineStyle":  1,
+                                                                               "lineColor":  "#000000",
+                                                                               "points":  "935:102;937:532",
+                                                                               "_type":  "ERDRelationshipView",
+                                                                               "_id":  "V_REL_13",
+                                                                               "font":  "Arial;11;0"
+                                                                           }
+                                                                       ],
+                                                        "defaultDiagram":  true,
+                                                        "_type":  "ERDDiagram"
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_VT"
+                                                                                        },
+                                                                            "name":  "MaVaiTro",
+                                                                            "_id":  "E_VT_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_VT"
+                                                                                        },
+                                                                            "name":  "TenVaiTro",
+                                                                            "_id":  "E_VT_C2",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(50)",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "VaiTros",
+                                                        "_id":  "E_VT",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_VT"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_1_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_1"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_ND"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_1_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_1"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_1",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_VT"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_ND"
+                                                                                        },
+                                                                            "name":  "MaNguoiDung",
+                                                                            "_id":  "E_ND_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_ND"
+                                                                                        },
+                                                                            "name":  "TenDangNhap",
+                                                                            "_id":  "E_ND_C2",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(50)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_ND"
+                                                                                        },
+                                                                            "name":  "HoTen",
+                                                                            "_id":  "E_ND_C3",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(100)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_ND"
+                                                                                        },
+                                                                            "name":  "Email",
+                                                                            "_id":  "E_ND_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(100)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_ND"
+                                                                                        },
+                                                                            "name":  "MaVaiTro",
+                                                                            "_id":  "E_ND_C5",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "NguoiDungs",
+                                                        "_id":  "E_ND",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_ND"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_2_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_2"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_NV"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..1",
+                                                                                               "_id":  "REL_2_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_2"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_2",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_ND"
+                                                                                              }
+                                                                              },
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_ND"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_11_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_11"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_KD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_11_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_11"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_11",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_ND"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KH"
+                                                                                        },
+                                                                            "name":  "MaKhachHang",
+                                                                            "_id":  "E_KH_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KH"
+                                                                                        },
+                                                                            "name":  "HoTen",
+                                                                            "_id":  "E_KH_C2",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(100)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KH"
+                                                                                        },
+                                                                            "name":  "SoDienThoai",
+                                                                            "_id":  "E_KH_C3",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(15)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KH"
+                                                                                        },
+                                                                            "name":  "TrangThai",
+                                                                            "_id":  "E_KH_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "BIT",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "KhachHangs",
+                                                        "_id":  "E_KH",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_KH"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_6_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_6"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_PD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_6_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_6"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_6",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_KH"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_NV"
+                                                                                        },
+                                                                            "name":  "MaNhanVien",
+                                                                            "_id":  "E_NV_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_NV"
+                                                                                        },
+                                                                            "name":  "MaNguoiDung",
+                                                                            "_id":  "E_NV_C2",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_NV"
+                                                                                        },
+                                                                            "name":  "HoTen",
+                                                                            "_id":  "E_NV_C3",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(100)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_NV"
+                                                                                        },
+                                                                            "name":  "ChucVu",
+                                                                            "_id":  "E_NV_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(50)",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "NhanViens",
+                                                        "_id":  "E_NV",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_NV"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_8_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_8"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_HD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_8_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_8"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_8",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_NV"
+                                                                                              }
+                                                                              },
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_NV"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_13_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_13"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_CC"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_13_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_13"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_13",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_NV"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_LS"
+                                                                                        },
+                                                                            "name":  "MaLoaiSan",
+                                                                            "_id":  "E_LS_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_LS"
+                                                                                        },
+                                                                            "name":  "TenLoaiSan",
+                                                                            "_id":  "E_LS_C2",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(50)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_LS"
+                                                                                        },
+                                                                            "name":  "SoLuongToiDa",
+                                                                            "_id":  "E_LS_C3",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "LoaiSans",
+                                                        "_id":  "E_LS",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_LS"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_3_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_3"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_SB"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_3_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_3"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_3",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_LS"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_SB"
+                                                                                        },
+                                                                            "name":  "MaSan",
+                                                                            "_id":  "E_SB_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_SB"
+                                                                                        },
+                                                                            "name":  "TenSan",
+                                                                            "_id":  "E_SB_C2",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(100)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_SB"
+                                                                                        },
+                                                                            "name":  "MaLoaiSan",
+                                                                            "_id":  "E_SB_C3",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_SB"
+                                                                                        },
+                                                                            "name":  "DiaChi",
+                                                                            "_id":  "E_SB_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(255)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_SB"
+                                                                                        },
+                                                                            "name":  "ViDo_KinhDo",
+                                                                            "_id":  "E_SB_C5",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "FLOAT",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "SanBongs",
+                                                        "_id":  "E_SB",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_SB"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_4_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_4"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_BG"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_4_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_4"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_4",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_SB"
+                                                                                              }
+                                                                              },
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_SB"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_5_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_5"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_PD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_5_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_5"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_5",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_SB"
+                                                                                              }
+                                                                              },
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_SB"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_9_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_9"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_KD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_9_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_9"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_9",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_SB"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_PD"
+                                                                                        },
+                                                                            "name":  "MaPhieu",
+                                                                            "_id":  "E_PD_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_PD"
+                                                                                        },
+                                                                            "name":  "MaKhachHang",
+                                                                            "_id":  "E_PD_C2",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_PD"
+                                                                                        },
+                                                                            "name":  "MaSan",
+                                                                            "_id":  "E_PD_C3",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_PD"
+                                                                                        },
+                                                                            "name":  "NgayDat",
+                                                                            "_id":  "E_PD_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "DATE",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_PD"
+                                                                                        },
+                                                                            "name":  "GioBatDau_KT",
+                                                                            "_id":  "E_PD_C5",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "TIME",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_PD"
+                                                                                        },
+                                                                            "name":  "TrangThai",
+                                                                            "_id":  "E_PD_C6",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(50)",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "PhieuDatSans",
+                                                        "_id":  "E_PD",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_PD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_7_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_7"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_HD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..1",
+                                                                                               "_id":  "REL_7_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_7"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_7",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_PD"
+                                                                                              }
+                                                                              },
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_PD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_10_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_10"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_KD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_10_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_10"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_10",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_PD"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "name":  "HoaDons",
+                                                        "_type":  "ERDEntity",
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_HD"
+                                                                                        },
+                                                                            "name":  "MaHoaDon",
+                                                                            "_id":  "E_HD_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_HD"
+                                                                                        },
+                                                                            "name":  "MaPhieu",
+                                                                            "_id":  "E_HD_C2",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_HD"
+                                                                                        },
+                                                                            "name":  "MaNhanVienLap",
+                                                                            "_id":  "E_HD_C3",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_HD"
+                                                                                        },
+                                                                            "name":  "TongCong",
+                                                                            "_id":  "E_HD_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "DECIMAL(18,2)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_HD"
+                                                                                        },
+                                                                            "name":  "PhuongThucTT",
+                                                                            "_id":  "E_HD_C5",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(50)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_HD"
+                                                                                        },
+                                                                            "name":  "TrangThai",
+                                                                            "_id":  "E_HD_C6",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "BIT",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_id":  "E_HD",
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    }
+                                                    },
+                                                    {
+                                                        "name":  "BangGias",
+                                                        "_type":  "ERDEntity",
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_BG"
+                                                                                        },
+                                                                            "name":  "MaGia",
+                                                                            "_id":  "E_BG_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_BG"
+                                                                                        },
+                                                                            "name":  "MaSan",
+                                                                            "_id":  "E_BG_C2",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_BG"
+                                                                                        },
+                                                                            "name":  "GioBatDau_KT",
+                                                                            "_id":  "E_BG_C3",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "TIME",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_BG"
+                                                                                        },
+                                                                            "name":  "GiaTien",
+                                                                            "_id":  "E_BG_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "DECIMAL(18,2)",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_id":  "E_BG",
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    }
+                                                    },
+                                                    {
+                                                        "name":  "KeoDaus",
+                                                        "_type":  "ERDEntity",
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KD"
+                                                                                        },
+                                                                            "name":  "MaKeo",
+                                                                            "_id":  "E_KD_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KD"
+                                                                                        },
+                                                                            "name":  "MaNguoiDang",
+                                                                            "_id":  "E_KD_C2",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KD"
+                                                                                        },
+                                                                            "name":  "MaSan",
+                                                                            "_id":  "E_KD_C3",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KD"
+                                                                                        },
+                                                                            "name":  "MaPhieuDatSan",
+                                                                            "_id":  "E_KD_C4",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KD"
+                                                                                        },
+                                                                            "name":  "TenDoiChu_Khach",
+                                                                            "_id":  "E_KD_C5",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(100)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_KD"
+                                                                                        },
+                                                                            "name":  "TrangThai",
+                                                                            "_id":  "E_KD_C6",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(30)",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_id":  "E_KD",
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    }
+                                                    },
+                                                    {
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    },
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_DV"
+                                                                                        },
+                                                                            "name":  "MaDichVu",
+                                                                            "_id":  "E_DV_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_DV"
+                                                                                        },
+                                                                            "name":  "TenDichVu",
+                                                                            "_id":  "E_DV_C2",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "NVARCHAR(100)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_DV"
+                                                                                        },
+                                                                            "name":  "DonGia",
+                                                                            "_id":  "E_DV_C3",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "DECIMAL(18,2)",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_DV"
+                                                                                        },
+                                                                            "name":  "SoLuongTon",
+                                                                            "_id":  "E_DV_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_type":  "ERDEntity",
+                                                        "name":  "DichVus",
+                                                        "_id":  "E_DV",
+                                                        "ownedElements":  [
+                                                                              {
+                                                                                  "end1":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_DV"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "1",
+                                                                                               "_id":  "REL_12_E1",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_12"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_type":  "ERDRelationship",
+                                                                                  "end2":  {
+                                                                                               "reference":  {
+                                                                                                                 "$ref":  "E_HD"
+                                                                                                             },
+                                                                                               "_type":  "ERDRelationshipEnd",
+                                                                                               "cardinality":  "0..*",
+                                                                                               "_id":  "REL_12_E2",
+                                                                                               "_parent":  {
+                                                                                                               "$ref":  "REL_12"
+                                                                                                           }
+                                                                                           },
+                                                                                  "_id":  "REL_12",
+                                                                                  "_parent":  {
+                                                                                                  "$ref":  "E_DV"
+                                                                                              }
+                                                                              }
+                                                                          ]
+                                                    },
+                                                    {
+                                                        "name":  "ChamCongs",
+                                                        "_type":  "ERDEntity",
+                                                        "columns":  [
+                                                                        {
+                                                                            "primaryKey":  true,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_CC"
+                                                                                        },
+                                                                            "name":  "MaChamCong",
+                                                                            "_id":  "E_CC_C1",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_CC"
+                                                                                        },
+                                                                            "name":  "MaLich",
+                                                                            "_id":  "E_CC_C2",
+                                                                            "foreignKey":  true,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_CC"
+                                                                                        },
+                                                                            "name":  "GioVao_GioRa",
+                                                                            "_id":  "E_CC_C3",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "DATETIME",
+                                                                            "_type":  "ERDColumn"
+                                                                        },
+                                                                        {
+                                                                            "primaryKey":  false,
+                                                                            "_parent":  {
+                                                                                            "$ref":  "E_CC"
+                                                                                        },
+                                                                            "name":  "PhutTangCaDuyet",
+                                                                            "_id":  "E_CC_C4",
+                                                                            "foreignKey":  false,
+                                                                            "type":  "INT",
+                                                                            "_type":  "ERDColumn"
+                                                                        }
+                                                                    ],
+                                                        "_id":  "E_CC",
+                                                        "_parent":  {
+                                                                        "$ref":  "DM_1"
+                                                                    }
+                                                    }
+                                                ],
+                              "_type":  "ERDDataModel",
+                              "_id":  "DM_1",
+                              "_parent":  {
+                                              "$ref":  "PROJ_ERD_SP90"
+                                          }
+                          }
+                      ],
+    "_type":  "Project",
+    "_id":  "PROJ_ERD_SP90"
+}

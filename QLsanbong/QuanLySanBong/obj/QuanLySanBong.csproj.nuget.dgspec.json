@@ -10,14 +10,14 @@
         "projectUniqueName": "D:\\NET108\\GIT\\quanlisanbong\\QLsanbong\\QuanLySanBong\\QuanLySanBong.csproj",
         "projectName": "QuanLySanBong",
         "projectPath": "D:\\NET108\\GIT\\quanlisanbong\\QLsanbong\\QuanLySanBong\\QuanLySanBong.csproj",
-        "packagesPath": "C:\\Users\\Hieu\\.nuget\\packages\\",
+        "packagesPath": "C:\\Users\\Hieu\\.nuget\\packages",
         "outputPath": "D:\\NET108\\GIT\\quanlisanbong\\QLsanbong\\QuanLySanBong\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\Hieu\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\Hieu\\.gemini\\antigravity\\brain\\8a5968b0-afe8-453b-9487-72000e28a921\\scratch\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -25,9 +25,8 @@
           "net10.0"
         ],
         "sources": {
-          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "C:\\Program Files\\dotnet\\library-packs": {},
-          "https://api.nuget.org/v3/index.json": {}
+          "C:\\Users\\Hieu\\.nuget\\packages": {}
         },
         "frameworks": {
           "net10.0": {
